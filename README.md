@@ -1,9 +1,9 @@
-[README.md](https://github.com/user-attachments/files/36155729/README.md)
+[README (1).md](https://github.com/user-attachments/files/36156472/README.1.md)
 # 🍰 Slice Haven – Cake Slice Box Website
 
 A multi-page static website for **Slice Haven**, a pre-order cake slice bakery in Kalutara, Sri Lanka. Customers pick 4 cake slices, choose a delivery date and time, and confirm their order via WhatsApp.
 
-> **Live Demo:** _add your GitHub Pages / Netlify link here_
+> **Live Demo:** https://dilanyasendra.github.io/slice-haven/
 
 ---
 
@@ -50,7 +50,7 @@ No installation needed.
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/<your-username>/slice-haven.git
+   git clone https://github.com/dilanyasendra/slice-haven.git
    cd slice-haven
    ```
 2. **Open the site**
@@ -69,7 +69,7 @@ No installation needed.
 1. Push the project to GitHub.
 2. Go to **Settings → Pages**.
 3. Under **Source**, select the `main` branch and the `/ (root)` folder.
-4. Save. Your site will be live at `https://<your-username>.github.io/slice-haven/`.
+4. Save. Your site will be live at `https://dilanyasendra.github.io/slice-haven/`.
 
 ## 🗺️ Future Improvements
 
@@ -81,7 +81,7 @@ No installation needed.
 ## 👤 Author
 
 **Dilan Yasendra** – Kalutara, Sri Lanka
-GitHub: [@your-username](https://github.com/your-username)
+GitHub: [@dilanyasendra](https://github.com/dilanyasendra)
 
 ## 📄 License
 
