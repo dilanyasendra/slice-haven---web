@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cake Box Gallery | Slice Haven Kalutara</title>
+  <meta name="description" content="Explore photos of Slice Haven cake slices, 4-slice gift boxes, and freshly baked treats in Kalutara.">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="gallery">
+  <header id="site-header"></header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <span class="eyebrow">Fresh From Our Oven</span>
+        <h1>Gallery</h1>
+        <p>Take a closer look at our slices, box packaging, and freshly frosted cakes. Tap any photo to enlarge.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="filter-tabs">
+          <button type="button" class="filter-tab is-active" data-gallery-filter="all">All Photos</button>
+          <button type="button" class="filter-tab" data-gallery-filter="boxes">4-Slice Boxes</button>
+          <button type="button" class="filter-tab" data-gallery-filter="slices">Cake Slices</button>
+        </div>
+
+        <div class="gallery-grid" id="gallery-grid">
+          <article class="gallery-item" data-group="boxes">
+            <img src="assets/images/hero-box.jpg" alt="Assorted 4-slice cake box with Velvet, Chocolate, Vanilla and Marble slices">
+            <div class="gallery-caption">Assorted 4-Slice Box &mdash; Velvet, Chocolate, Vanilla &amp; Marble</div>
+          </article>
+          <article class="gallery-item" data-group="slices">
+            <img src="assets/images/velvet-cakes.jpg" alt="Red Velvet cake slice with cream cheese frosting">
+            <div class="gallery-caption">Signature Red Velvet with Cream Cheese Frosting</div>
+          </article>
+          <article class="gallery-item" data-group="slices">
+            <img src="assets/images/chocolate-cakes.jpg" alt="Rich dark chocolate fudge cake slice with ganache">
+            <div class="gallery-caption">Rich Dark Chocolate Fudge &amp; Ganache Slice</div>
+          </article>
+          <article class="gallery-item" data-group="slices">
+            <img src="assets/images/classic-cakes.jpg" alt="Classic vanilla butter and marble cake slices">
+            <div class="gallery-caption">Classic Vanilla Butter &amp; Chocolate Marble Slices</div>
+          </article>
+          <article class="gallery-item" data-group="slices">
+            <img src="assets/images/cream-cakes.jpg" alt="Strawberry fresh whipped cream sponge cake slice">
+            <div class="gallery-caption">Strawberry &amp; Fresh Whipped Cream Sponge</div>
+          </article>
+          <article class="gallery-item" data-group="slices">
+            <img src="assets/images/swiss-rolls.jpg" alt="Swirled jam and cream Swiss roll cake slices">
+            <div class="gallery-caption">Classic Jam &amp; Cream Swirl Swiss Rolls</div>
+          </article>
+        </div>
+
+        <div class="card text-center mt-3" style="background:var(--bg-warm);">
+          <h3>See Our Daily Bakes on Facebook</h3>
+          <p class="text-muted">Follow our Facebook page for new seasonal flavours, behind-the-scenes clips, and weekly delivery updates.</p>
+          <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:12px;">
+            <a href="https://www.facebook.com/slicehavenkalutara" data-fb-link target="_blank" rel="noopener" class="btn btn-facebook">Visit Slice Haven on Facebook</a>
+            <a href="build-box.html" class="btn btn-primary">Build Your Box</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="lightbox" id="gallery-lightbox" role="dialog" aria-modal="true" aria-label="Photo preview">
+    <div class="lightbox-inner">
+      <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close preview">&times;</button>
+      <img id="lightbox-img" src="" alt="" style="width:100%; max-height:75vh; object-fit:contain; background:#1F120D;">
+      <div id="lightbox-caption" style="padding:14px 18px; font-weight:700;"></div>
+    </div>
+  </div>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/pages.js"></script>
+</body>
+</html>

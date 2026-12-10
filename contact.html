@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact Us | Slice Haven Kalutara</title>
+  <meta name="description" content="Message Slice Haven on WhatsApp or Facebook, check order-taking hours, or send an inquiry for Kalutara cake slice boxes.">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="contact">
+  <header id="site-header"></header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <span class="eyebrow">Get In Touch</span>
+        <h1>Contact Slice Haven</h1>
+        <p>Have a question about flavours, office bulk boxes, or an upcoming delivery? Reach us anytime during order hours.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container grid-2" style="align-items:start;">
+        <div class="card">
+          <h2>Direct Channels</h2>
+          <p class="text-muted">The fastest way to reach us is on WhatsApp.</p>
+          <div style="display:grid; gap:12px; margin:20px 0;">
+            <a href="https://wa.me/94770000000?text=Hi%20Slice%20Haven!%20I%20have%20a%20question." data-wa-link target="_blank" rel="noopener" class="btn btn-whatsapp">Chat on WhatsApp (<span data-phone-text>+94 77 000 0000</span>)</a>
+            <a href="https://www.facebook.com/slicehavenkalutara" data-fb-link target="_blank" rel="noopener" class="btn btn-facebook">Message on Facebook</a>
+          </div>
+          <ul class="check-list" style="margin-bottom:0;">
+            <li><strong>Order-taking hours:</strong> <span data-hours-text>Daily, 8:30 AM &ndash; 8:00 PM</span></li>
+            <li><strong>Delivery base:</strong> <span data-location-text>Kalutara, Sri Lanka</span></li>
+            <li><strong>Email:</strong> <span data-email-text>hello@slicehaven.lk</span></li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>Send a Quick Message</h2>
+          <p class="text-muted">Fill in the details below and click Send—it opens your message ready in WhatsApp.</p>
+          <form id="contact-form" class="form-grid">
+            <div class="field">
+              <label for="contact-name">Your Name *</label>
+              <input type="text" id="contact-name" placeholder="Your full name" required>
+            </div>
+            <div class="field">
+              <label for="contact-phone">Phone / WhatsApp *</label>
+              <input type="tel" id="contact-phone" placeholder="077 123 4567" required>
+            </div>
+            <div class="field">
+              <label for="contact-topic">Topic</label>
+              <select id="contact-topic">
+                <option value="General Question">General Question</option>
+                <option value="Office / Event Bulk Order">Office / Event Bulk Order</option>
+                <option value="Allergen / Eggless Inquiry">Allergen / Eggless Inquiry</option>
+                <option value="Change Existing Order">Change Existing Order</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="contact-message">Message *</label>
+              <textarea id="contact-message" rows="3" placeholder="How can we help?" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Send via WhatsApp</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/pages.js"></script>
+</body>
+</html>

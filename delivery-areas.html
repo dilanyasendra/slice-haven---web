@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kalutara Delivery Areas &amp; Fees | Slice Haven</title>
+  <meta name="description" content="See all Kalutara-area towns covered by Slice Haven delivery, delivery fees per area, and request delivery to your neighbourhood.">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="delivery">
+  <header id="site-header"></header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <span class="eyebrow">Local Delivery</span>
+        <h1>Kalutara Delivery Areas</h1>
+        <p>At launch, we deliver across Kalutara and neighbouring towns so every slice arrives fresh and chilled.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Covered Areas &amp; Delivery Fees</h2>
+            <p class="section-subtitle">Fees are automatically calculated when you select your area in the Box Builder.</p>
+          </div>
+          <a href="build-box.html" class="btn btn-primary">Order a Box</a>
+        </div>
+
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Area / Town</th>
+                <th>Zone</th>
+                <th>Available Time Slots</th>
+                <th>Delivery Fee</th>
+              </tr>
+            </thead>
+            <tbody id="delivery-areas-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--warm">
+      <div class="container grid-2" style="align-items:start;">
+        <div class="card">
+          <h3>Kalutara Service Map</h3>
+          <p class="text-muted">Centered around Kalutara town, covering north toward Wadduwa and south toward Beruwala.</p>
+          <div style="border-radius:12px; overflow:hidden; border:1px solid var(--border-warm); height:300px; background:var(--bg-cream);">
+            <iframe
+              title="Map of Kalutara, Sri Lanka"
+              width="100%"
+              height="300"
+              style="border:0;"
+              loading="lazy"
+              src="https://www.openstreetmap.org/export/embed.html?bbox=79.9100%2C6.5200%2C80.0200%2C6.6400&layer=mapnik&marker=6.5854%2C79.9607">
+            </iframe>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Not in Your Area Yet? Message Us!</h3>
+          <p class="text-muted">Tell us which town near Kalutara you'd like us to add next. We use your requests to expand our delivery routes!</p>
+          <form id="area-request-form" class="form-grid">
+            <div class="field">
+              <label for="req-town">Your Town / Neighbourhood *</label>
+              <input type="text" id="req-town" placeholder="e.g. Aluthgama, Panadura, Matugama..." required>
+            </div>
+            <div class="field">
+              <label for="req-phone">WhatsApp Number (Optional)</label>
+              <input type="tel" id="req-phone" placeholder="e.g. 077 123 4567">
+            </div>
+            <button type="submit" class="btn btn-whatsapp">Send Area Request via WhatsApp</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/pages.js"></script>
+</body>
+</html>
