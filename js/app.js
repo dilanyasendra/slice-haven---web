@@ -124,11 +124,11 @@
   function cakeLogoSvg() {
     return `
       <svg class="brand-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-        <rect width="40" height="40" rx="12" fill="#FDECEE"/>
-        <path d="M9 21.5L27.5 11.5C29.8 14.2 31 17.5 31 21.5H9Z" fill="#E8919C"/>
-        <path d="M9 21.5H31V29.5C31 30.6 30.1 31.5 29 31.5H11C9.9 31.5 9 30.6 9 29.5V21.5Z" fill="#5B3529"/>
-        <path d="M9 25.5H31" stroke="#FFF9F4" stroke-width="2.2"/>
-        <circle cx="24" cy="12" r="3" fill="#C85263"/>
+        <rect width="40" height="40" rx="12" fill="#F5EEDB"/>
+        <path d="M9 21.5L27.5 11.5C29.8 14.2 31 17.5 31 21.5H9Z" fill="#D9B45A"/>
+        <path d="M9 21.5H31V29.5C31 30.6 30.1 31.5 29 31.5H11C9.9 31.5 9 30.6 9 29.5V21.5Z" fill="#231B12"/>
+        <path d="M9 25.5H31" stroke="#FCF9F2" stroke-width="2.2"/>
+        <circle cx="24" cy="12" r="3" fill="#C89B3C"/>
       </svg>
     `;
   }
@@ -221,11 +221,11 @@
       <div class="container">
         <div class="footer-grid">
           <div>
-            <a href="index.html" class="brand" style="color:#FFF9F4; margin-bottom: 12px;">
+            <a href="index.html" class="brand" style="color:#FCF9F2; margin-bottom: 12px;">
               ${cakeLogoSvg()}
               <span>Slice Haven</span>
             </a>
-            <p style="color:#D8C2B4; font-size:0.93rem; max-width:34ch;">
+            <p style="color:#D2C4A8; font-size:0.93rem; max-width:34ch;">
               ${CFG.business.subTagline}
             </p>
             <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:16px;">
@@ -303,6 +303,155 @@
       wa.setAttribute("aria-label", "Message Slice Haven on WhatsApp");
       wa.innerHTML = whatsappIconSvg();
       document.body.appendChild(wa);
+    }
+
+    initRelaxingMusic();
+  }
+
+  function initRelaxingMusic() {
+    if (document.getElementById("sh-music-float")) return;
+
+    const btn = document.createElement("button");
+    btn.id = "sh-music-float";
+    btn.type = "button";
+    btn.className = "music-float";
+    btn.setAttribute("aria-pressed", "false");
+    btn.setAttribute("aria-label", "Toggle relaxing background music");
+    btn.innerHTML = `
+      <span class="music-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span class="music-label">Relaxing Music</span>
+    `;
+    document.body.appendChild(btn);
+
+    const MUSIC_KEY = "sh_music_playing";
+    const chords = [
+      [174.61, 220.0, 261.63, 329.63], // Fmaj7
+      [164.81, 196.0, 246.94, 293.66], // Em7
+      [146.83, 174.61, 220.0, 329.63], // Dm9
+      [130.81, 164.81, 196.0, 246.94]  // Cmaj7
+    ];
+
+    let ctx = null;
+    let masterGain = null;
+    let filterNode = null;
+    let timerId = null;
+    let isPlaying = false;
+    let chordIdx = 0;
+    let noteIdx = 0;
+
+    function ensureAudio() {
+      if (ctx) return true;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return false;
+      ctx = new AudioCtx();
+
+      masterGain = ctx.createGain();
+      masterGain.gain.value = 0;
+
+      filterNode = ctx.createBiquadFilter();
+      filterNode.type = "lowpass";
+      filterNode.frequency.value = 920;
+
+      const delay = ctx.createDelay();
+      delay.delayTime.value = 0.38;
+      const feedback = ctx.createGain();
+      feedback.gain.value = 0.28;
+
+      filterNode.connect(masterGain);
+      filterNode.connect(delay);
+      delay.connect(feedback);
+      feedback.connect(delay);
+      delay.connect(masterGain);
+      masterGain.connect(ctx.destination);
+      return true;
+    }
+
+    function playSoftNote(freq, duration) {
+      if (!ctx || !filterNode) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const env = ctx.createGain();
+
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now);
+
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(0.14, now + 0.18);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(env);
+      env.connect(filterNode);
+      osc.start(now);
+      osc.stop(now + duration + 0.05);
+    }
+
+    function scheduleTick() {
+      if (!isPlaying) return;
+      const chord = chords[chordIdx % chords.length];
+      if (noteIdx === 0) {
+        playSoftNote(chord[0] * 0.5, 4.2); // warm bass root
+      }
+      playSoftNote(chord[noteIdx % chord.length], 2.8);
+      noteIdx += 1;
+      if (noteIdx >= chord.length) {
+        noteIdx = 0;
+        chordIdx = (chordIdx + 1) % chords.length;
+      }
+      timerId = window.setTimeout(scheduleTick, 1050);
+    }
+
+    function updateUi(playing) {
+      btn.classList.toggle("is-playing", playing);
+      btn.setAttribute("aria-pressed", String(playing));
+      const label = btn.querySelector(".music-label");
+      if (label) label.textContent = playing ? "Music: On" : "Relaxing Music";
+    }
+
+    function startMusic() {
+      if (!ensureAudio()) return;
+      if (ctx.state === "suspended") {
+        ctx.resume();
+      }
+      isPlaying = true;
+      sessionStorage.setItem(MUSIC_KEY, "on");
+      masterGain.gain.cancelScheduledValues(ctx.currentTime);
+      masterGain.gain.setTargetAtTime(0.22, ctx.currentTime, 0.35);
+      updateUi(true);
+      if (!timerId) scheduleTick();
+    }
+
+    function stopMusic() {
+      isPlaying = false;
+      sessionStorage.setItem(MUSIC_KEY, "off");
+      if (timerId) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+      if (ctx && masterGain) {
+        masterGain.gain.cancelScheduledValues(ctx.currentTime);
+        masterGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.25);
+      }
+      updateUi(false);
+    }
+
+    btn.addEventListener("click", () => {
+      if (isPlaying) {
+        stopMusic();
+      } else {
+        startMusic();
+      }
+    });
+
+    if (sessionStorage.getItem(MUSIC_KEY) === "on") {
+      const resumeOnGesture = () => {
+        if (!isPlaying && sessionStorage.getItem(MUSIC_KEY) === "on") {
+          startMusic();
+        }
+        document.removeEventListener("pointerdown", resumeOnGesture);
+        document.removeEventListener("keydown", resumeOnGesture);
+      };
+      document.addEventListener("pointerdown", resumeOnGesture, { once: true });
+      document.addEventListener("keydown", resumeOnGesture, { once: true });
     }
   }
 

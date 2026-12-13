@@ -20,7 +20,7 @@
         .map(
           (r) => `
           <article class="card">
-            <div style="color:#E39B38; font-size:1.05rem; margin-bottom:8px;">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+            <div style="color:#C89B3C; font-size:1.05rem; margin-bottom:8px;">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
             <p style="font-size:0.96rem; color:var(--ink-choco);">&ldquo;${r.quote}&rdquo;</p>
             <div style="margin-top:14px; font-size:0.86rem;">
               <strong>${r.author}</strong> &middot; <span class="text-muted">${r.area}</span><br>

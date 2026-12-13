@@ -73,7 +73,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: ["Popular"],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/images/velvet-cakes.jpg",
+      image: "assets/cakes n/1_red_velvet.png",
       swatch: "#B93748",
       popular: true,
       chartOrder: 1
@@ -88,7 +88,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: ["Popular"],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/images/chocolate-cakes.jpg",
+      image: "assets/cakes n/2_chocolate_velvet.png",
       swatch: "#5A3327",
       popular: true,
       chartOrder: 2
@@ -103,7 +103,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: [],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/images/chocolate-cakes.jpg",
+      image: "assets/cakes n/3_black_velvet.png",
       swatch: "#2D211E",
       popular: false,
       chartOrder: 3
@@ -118,7 +118,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: [],
       allergens: ["Dairy", "Eggs", "Gluten", "Tree Nuts"],
-      image: "assets/images/velvet-cakes.jpg",
+      image: "assets/cakes n/4_white_velvet.png",
       swatch: "#F3E6D8",
       popular: false,
       chartOrder: 4
@@ -133,7 +133,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: [],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/images/velvet-cakes.jpg",
+      image: "assets/cakes n/5_blue_velvet.png",
       swatch: "#4F7CAC",
       popular: false,
       chartOrder: 5
@@ -148,7 +148,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: [],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/images/velvet-cakes.jpg",
+      image: "assets/cakes n/6_green_velvet.png",
       swatch: "#639A67",
       popular: false,
       chartOrder: 6
@@ -165,7 +165,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: [],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/images/classic-cakes.jpg",
+      image: "assets/cakes n/1_vanilla_sponge.png",
       swatch: "#F4D58D",
       popular: false,
       chartOrder: 7
@@ -180,7 +180,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: [],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/images/chocolate-cakes.jpg",
+      image: "assets/cakes n/6_coffee_sponge.png",
       swatch: "#8B5E3C",
       popular: false,
       chartOrder: 8
@@ -197,7 +197,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: ["Popular"],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/images/cream-cakes.jpg",
+      image: "assets/cakes n/3_strawberry_cream.png",
       swatch: "#E87A88",
       popular: true,
       chartOrder: 9
@@ -212,7 +212,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: [],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/images/cream-cakes.jpg",
+      image: "assets/cakes n/6_mango_cream.png",
       swatch: "#F2A65A",
       popular: false,
       chartOrder: 10
@@ -229,7 +229,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: ["Popular"],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/images/classic-cakes.jpg",
+      image: "assets/cakes n/1_vanilla_cake.png",
       swatch: "#F6C97E",
       popular: true,
       chartOrder: 11
@@ -244,7 +244,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: ["Popular"],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/images/chocolate-cakes.jpg",
+      image: "assets/cakes n/2_chocolate_cake.png",
       swatch: "#4A2C2A",
       popular: true,
       chartOrder: 12
@@ -259,7 +259,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: ["Popular"],
       allergens: ["Dairy", "Eggs", "Gluten", "Tree Nuts"],
-      image: "assets/images/classic-cakes.jpg",
+      image: "assets/cakes n/3_banana_cake.png",
       swatch: "#C68B59",
       popular: true,
       chartOrder: 13
@@ -274,7 +274,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: [],
       allergens: ["Dairy", "Eggs", "Gluten", "Tree Nuts"],
-      image: "assets/images/classic-cakes.jpg",
+      image: "assets/cakes n/4_carrot_cake.png",
       swatch: "#D97B43",
       popular: false,
       chartOrder: 14
@@ -289,7 +289,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: [],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/images/classic-cakes.jpg",
+      image: "assets/cakes n/5_lemon_cake.png",
       swatch: "#E8D263",
       popular: false,
       chartOrder: 15
@@ -304,7 +304,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: [],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/images/classic-cakes.jpg",
+      image: "assets/cakes n/6_marble_cake.png",
       swatch: "#A47551",
       popular: false,
       chartOrder: 16
@@ -321,7 +321,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: ["Eggless"],
       allergens: ["Dairy", "Gluten"],
-      image: "assets/images/chocolate-cakes.jpg",
+      image: "assets/cakes n/1_chocolate_moist.png",
       swatch: "#3E2723",
       popular: false,
       chartOrder: 17
@@ -336,7 +336,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: ["Eggless"],
       allergens: ["Dairy", "Gluten"],
-      image: "assets/images/cream-cakes.jpg",
+      image: "assets/cakes n/1_vanilla_cream.png",
       swatch: "#DF8593",
       popular: false,
       chartOrder: 18
@@ -385,7 +385,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Premium",
       tags: ["Premium", "Popular"],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/images/chocolate-cakes.jpg",
+      image: "assets/cakes n/4_coffee_cream.png",
       swatch: "#B87333",
       popular: false,
       chartOrder: null
@@ -400,7 +400,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Premium",
       tags: ["Premium"],
       allergens: ["Dairy", "Eggs", "Gluten", "Tree Nuts"],
-      image: "assets/images/chocolate-cakes.jpg",
+      image: "assets/cakes n/2_chocolate_cream.png",
       swatch: "#7C4D3A",
       popular: false,
       chartOrder: null
@@ -415,7 +415,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Premium",
       tags: ["Premium"],
       allergens: ["Dairy", "Eggs", "Gluten", "Tree Nuts"],
-      image: "assets/images/chocolate-cakes.jpg",
+      image: "assets/cakes n/5_matcha_sponge.png",
       swatch: "#8DAA6D",
       popular: false,
       chartOrder: null
