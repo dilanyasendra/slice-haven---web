@@ -5,7 +5,7 @@
   const CFG = window.SLICE_HAVEN_CONFIG;
   const App = window.SliceHavenApp;
 
-  document.addEventListener("DOMContentLoaded", () => {
+  function initPages() {
     // Home: Popular Flavours
     const popularHost = document.getElementById("popular-flavours-grid");
     if (popularHost) {
@@ -143,5 +143,8 @@
         App.showToast("Opening WhatsApp to send your message!");
       });
     }
-  });
+  }
+
+  document.addEventListener("DOMContentLoaded", initPages);
+  window.addEventListener("slicehaven:pageload", initPages);
 })();

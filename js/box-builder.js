@@ -5,7 +5,7 @@
   const CFG = window.SLICE_HAVEN_CONFIG;
   const App = window.SliceHavenApp;
 
-  document.addEventListener("DOMContentLoaded", () => {
+  function initBoxBuilder() {
     const root = document.getElementById("box-builder-app");
     if (!root) return;
 
@@ -698,6 +698,36 @@
           const url = App.getWhatsappUrl(msg);
           lastOrderText = msg;
           lastWhatsappUrl = url;
+
+          if (window.location.protocol !== "file:") {
+            const areaObj = getSelectedAreaObj();
+            const slotObj = getSelectedTimeSlotObj();
+            const paymentObj = getSelectedPaymentObj();
+            const deliveryFee = areaObj ? areaObj.fee : 0;
+            fetch("/api/orders", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                customerName: state.customerName,
+                phone: state.phone,
+                area: state.area,
+                address: state.address,
+                deliveryDate: state.deliveryDate,
+                timeSlot: slotObj ? `${slotObj.label} (${slotObj.window})` : state.timeSlot,
+                paymentMethod: paymentObj ? paymentObj.label : state.paymentMethod,
+                notes: state.notes,
+                slices: summary.items.map((item) => ({
+                  id: item.id,
+                  name: item.name,
+                  price: item.price
+                })),
+                subtotal: summary.subtotal,
+                deliveryFee,
+                total: summary.subtotal + deliveryFee
+              })
+            }).catch(() => {});
+          }
+
           window.open(url, "_blank", "noopener");
           orderSubmitted = true;
           App.clearBox();
@@ -729,5 +759,8 @@
     }
 
     render();
-  });
+  }
+
+  document.addEventListener("DOMContentLoaded", initBoxBuilder);
+  window.addEventListener("slicehaven:pageload", initBoxBuilder);
 })();

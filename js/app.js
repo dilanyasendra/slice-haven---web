@@ -122,15 +122,16 @@
   }
 
   function cakeLogoSvg() {
-    return `
-      <svg class="brand-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-        <rect width="40" height="40" rx="12" fill="#F5EEDB"/>
-        <path d="M9 21.5L27.5 11.5C29.8 14.2 31 17.5 31 21.5H9Z" fill="#D9B45A"/>
-        <path d="M9 21.5H31V29.5C31 30.6 30.1 31.5 29 31.5H11C9.9 31.5 9 30.6 9 29.5V21.5Z" fill="#231B12"/>
-        <path d="M9 25.5H31" stroke="#FCF9F2" stroke-width="2.2"/>
-        <circle cx="24" cy="12" r="3" fill="#C89B3C"/>
-      </svg>
-    `;
+    return `<img src="assets/images/slice-haven-emblem.svg" alt="" class="brand-icon" width="40" height="40">`;
+  }
+
+  function ensureFavicon() {
+    if (document.querySelector('link[rel="icon"]')) return;
+    const link = document.createElement("link");
+    link.rel = "icon";
+    link.type = "image/svg+xml";
+    link.href = "assets/images/slice-haven-emblem.svg";
+    document.head.appendChild(link);
   }
 
   function whatsappIconSvg() {
@@ -155,9 +156,9 @@
       <div class="container header-inner">
         <a href="index.html" class="brand" aria-label="Slice Haven Home">
           ${cakeLogoSvg()}
-          <span>
-            Slice Haven
-            <span class="brand-sub">Kalutara Cake Boxes</span>
+          <span class="brand-text">
+            <span class="brand-name">Slice Haven</span>
+            <span class="brand-sub">Cake Slice Boxes &bull; Kalutara</span>
           </span>
         </a>
 
@@ -324,11 +325,12 @@
     document.body.appendChild(btn);
 
     const MUSIC_KEY = "sh_music_playing";
-    const chords = [
-      [174.61, 220.0, 261.63, 329.63], // Fmaj7
-      [164.81, 196.0, 246.94, 293.66], // Em7
-      [146.83, 174.61, 220.0, 329.63], // Dm9
-      [130.81, 164.81, 196.0, 246.94]  // Cmaj7
+    // Sweet, cozy patisserie-lounge progression (Fmaj9 -> Dm9 -> Bbmaj7 -> C9sus4)
+    const progression = [
+      { bass: 87.31, notes: [174.61, 220.0, 261.63, 329.63, 392.0] },   // Fmaj9
+      { bass: 73.42, notes: [146.83, 174.61, 220.0, 261.63, 329.63] },  // Dm9
+      { bass: 116.54, notes: [233.08, 293.66, 349.23, 440.0, 523.25] }, // Bbmaj9
+      { bass: 65.41, notes: [196.0, 233.08, 293.66, 329.63, 392.0] }    // C13sus4 -> warm resolve
     ];
 
     let ctx = null;
@@ -337,7 +339,7 @@
     let timerId = null;
     let isPlaying = false;
     let chordIdx = 0;
-    let noteIdx = 0;
+    let stepIdx = 0;
 
     function ensureAudio() {
       if (ctx) return true;
@@ -350,12 +352,13 @@
 
       filterNode = ctx.createBiquadFilter();
       filterNode.type = "lowpass";
-      filterNode.frequency.value = 920;
+      filterNode.frequency.value = 680;
+      filterNode.Q.value = 0.4;
 
       const delay = ctx.createDelay();
-      delay.delayTime.value = 0.38;
+      delay.delayTime.value = 0.44;
       const feedback = ctx.createGain();
-      feedback.gain.value = 0.28;
+      feedback.gain.value = 0.24;
 
       filterNode.connect(masterGain);
       filterNode.connect(delay);
@@ -366,38 +369,54 @@
       return true;
     }
 
-    function playSoftNote(freq, duration) {
+    function playFeltNote(freq, duration, peakGain = 0.085) {
       if (!ctx || !filterNode) return;
       const now = ctx.currentTime;
       const osc = ctx.createOscillator();
+      const harmonic = ctx.createOscillator();
       const env = ctx.createGain();
 
-      osc.type = "triangle";
+      // Pillowy felt-piano / warm Rhodes blend
+      osc.type = "sine";
       osc.frequency.setValueAtTime(freq, now);
 
+      harmonic.type = "triangle";
+      harmonic.frequency.setValueAtTime(freq * 2, now);
+      const harmonicGain = ctx.createGain();
+      harmonicGain.gain.value = 0.14;
+
       env.gain.setValueAtTime(0.0001, now);
-      env.gain.linearRampToValueAtTime(0.14, now + 0.18);
+      env.gain.linearRampToValueAtTime(peakGain, now + 0.34);
       env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
       osc.connect(env);
+      harmonic.connect(harmonicGain);
+      harmonicGain.connect(env);
       env.connect(filterNode);
+
       osc.start(now);
-      osc.stop(now + duration + 0.05);
+      harmonic.start(now);
+      osc.stop(now + duration + 0.08);
+      harmonic.stop(now + duration + 0.08);
     }
 
     function scheduleTick() {
       if (!isPlaying) return;
-      const chord = chords[chordIdx % chords.length];
-      if (noteIdx === 0) {
-        playSoftNote(chord[0] * 0.5, 4.2); // warm bass root
+      const chord = progression[chordIdx % progression.length];
+      if (stepIdx === 0) {
+        playFeltNote(chord.bass, 5.2, 0.095);
+        playFeltNote(chord.notes[0], 4.4, 0.07);
+      } else {
+        const note = chord.notes[stepIdx % chord.notes.length];
+        playFeltNote(note, 3.6, 0.065);
       }
-      playSoftNote(chord[noteIdx % chord.length], 2.8);
-      noteIdx += 1;
-      if (noteIdx >= chord.length) {
-        noteIdx = 0;
-        chordIdx = (chordIdx + 1) % chords.length;
+
+      stepIdx += 1;
+      if (stepIdx >= chord.notes.length) {
+        stepIdx = 0;
+        chordIdx = (chordIdx + 1) % progression.length;
       }
-      timerId = window.setTimeout(scheduleTick, 1050);
+      timerId = window.setTimeout(scheduleTick, 1280);
     }
 
     function updateUi(playing) {
@@ -410,26 +429,26 @@
     function startMusic() {
       if (!ensureAudio()) return;
       if (ctx.state === "suspended") {
-        ctx.resume();
+        ctx.resume().catch(() => {});
       }
       isPlaying = true;
-      sessionStorage.setItem(MUSIC_KEY, "on");
+      try { localStorage.setItem(MUSIC_KEY, "on"); } catch (_) {}
       masterGain.gain.cancelScheduledValues(ctx.currentTime);
-      masterGain.gain.setTargetAtTime(0.22, ctx.currentTime, 0.35);
+      masterGain.gain.setTargetAtTime(0.16, ctx.currentTime, 0.5);
       updateUi(true);
       if (!timerId) scheduleTick();
     }
 
     function stopMusic() {
       isPlaying = false;
-      sessionStorage.setItem(MUSIC_KEY, "off");
+      try { localStorage.setItem(MUSIC_KEY, "off"); } catch (_) {}
       if (timerId) {
         clearTimeout(timerId);
         timerId = null;
       }
       if (ctx && masterGain) {
         masterGain.gain.cancelScheduledValues(ctx.currentTime);
-        masterGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.25);
+        masterGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.3);
       }
       updateUi(false);
     }
@@ -442,16 +461,21 @@
       }
     });
 
-    if (sessionStorage.getItem(MUSIC_KEY) === "on") {
-      const resumeOnGesture = () => {
-        if (!isPlaying && sessionStorage.getItem(MUSIC_KEY) === "on") {
-          startMusic();
+    let savedMusic = null;
+    try { savedMusic = localStorage.getItem(MUSIC_KEY); } catch (_) {}
+    if (savedMusic === "on") {
+      startMusic();
+      const resumeIfSuspended = () => {
+        if (isPlaying && ctx && ctx.state === "suspended") {
+          ctx.resume().catch(() => {});
         }
-        document.removeEventListener("pointerdown", resumeOnGesture);
-        document.removeEventListener("keydown", resumeOnGesture);
+        document.removeEventListener("pointerdown", resumeIfSuspended);
+        document.removeEventListener("keydown", resumeIfSuspended);
+        document.removeEventListener("touchstart", resumeIfSuspended);
       };
-      document.addEventListener("pointerdown", resumeOnGesture, { once: true });
-      document.addEventListener("keydown", resumeOnGesture, { once: true });
+      document.addEventListener("pointerdown", resumeIfSuspended, { once: true });
+      document.addEventListener("keydown", resumeIfSuspended, { once: true });
+      document.addEventListener("touchstart", resumeIfSuspended, { once: true });
     }
   }
 
@@ -530,12 +554,307 @@
     });
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
+  function initPageLoader() {
+    if (document.getElementById("sh-page-loader")) return;
+    const loader = document.createElement("div");
+    loader.id = "sh-page-loader";
+    loader.className = "sh-loader";
+    loader.setAttribute("aria-hidden", "true");
+    loader.innerHTML = `
+      <div class="sh-loader-inner">
+        <div class="sh-loader-logo">${cakeLogoSvg()}</div>
+        <div class="sh-loader-brand">Slice Haven</div>
+        <div class="sh-loader-bar"><span></span></div>
+      </div>
+    `;
+    document.body.appendChild(loader);
+
+    let dismissed = false;
+    const dismiss = () => {
+      if (dismissed) return;
+      dismissed = true;
+      loader.classList.add("is-done");
+      setTimeout(() => loader.remove(), 520);
+    };
+
+    if (document.readyState === "complete") {
+      setTimeout(dismiss, 240);
+    } else {
+      window.addEventListener("load", () => setTimeout(dismiss, 260), { once: true });
+      setTimeout(dismiss, 900);
+    }
+  }
+
+  function initScrollProgress() {
+    if (document.getElementById("sh-scroll-progress")) return;
+    const bar = document.createElement("div");
+    bar.id = "sh-scroll-progress";
+    bar.className = "sh-scroll-progress";
+    bar.setAttribute("aria-hidden", "true");
+    document.body.appendChild(bar);
+
+    const header = document.getElementById("site-header");
+    const update = () => {
+      const scrollTop = window.scrollY || document.documentElement.scrollTop;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+      bar.style.width = `${pct}%`;
+      if (header) {
+        header.classList.toggle("is-scrolled", scrollTop > 18);
+      }
+    };
+
+    window.addEventListener("scroll", update, { passive: true });
+    update();
+  }
+
+  function initImageLoadingEffects() {
+    const imgs = document.querySelectorAll("img");
+    imgs.forEach((img) => {
+      const wrap = img.closest(".flavour-media, .cat-card, .gallery-card, .hero-card");
+      if (!img.complete) {
+        img.classList.add("sh-img-pending");
+        if (wrap) wrap.classList.add("is-loading");
+        const onReady = () => {
+          img.classList.remove("sh-img-pending");
+          img.classList.add("sh-img-loaded");
+          if (wrap) wrap.classList.remove("is-loading");
+        };
+        img.addEventListener("load", onReady, { once: true });
+        img.addEventListener("error", onReady, { once: true });
+      } else {
+        img.classList.add("sh-img-loaded");
+      }
+    });
+  }
+
+  function initScrollReveal() {
+    const targets = document.querySelectorAll(
+      ".section-head, .flavour-card, .cat-card, .step-card, .testimonial-card, .gallery-card, .info-card, .faq-item, .hero-card, .delivery-callout"
+    );
+    if (!targets.length) return;
+
+    if (!("IntersectionObserver" in window)) {
+      targets.forEach((el) => el.classList.add("is-revealed"));
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-revealed");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -30px 0px" }
+    );
+
+    targets.forEach((el, idx) => {
+      el.classList.add("sh-reveal");
+      el.style.setProperty("--reveal-delay", `${(idx % 4) * 55}ms`);
+      observer.observe(el);
+    });
+  }
+
+  function initInteractiveEffects() {
+    // Golden ripple on primary & secondary buttons
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest(".btn-primary, .btn-secondary, .btn-outline");
+      if (!btn) return;
+      const rect = btn.getBoundingClientRect();
+      const ripple = document.createElement("span");
+      ripple.className = "sh-ripple";
+      const size = Math.max(rect.width, rect.height);
+      ripple.style.width = `${size}px`;
+      ripple.style.height = `${size}px`;
+      ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
+      ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
+      btn.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 600);
+    });
+
+    // Badge pop when a slice is added
+    window.addEventListener("slicehaven:boxchange", () => {
+      document.querySelectorAll("[data-box-count]").forEach((el) => {
+        el.classList.remove("sh-pop");
+        void el.offsetWidth;
+        el.classList.add("sh-pop");
+      });
+    });
+
+    // Subtle pointer tilt on cards for desktop fine pointers
+    if (window.matchMedia("(pointer: fine)").matches && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      document.addEventListener("mousemove", (e) => {
+        const card = e.target.closest(".flavour-card, .cat-card, .hero-card");
+        if (!card) return;
+        const rect = card.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width - 0.5;
+        const y = (e.clientY - rect.top) / rect.height - 0.5;
+        card.style.setProperty("--tilt-x", `${(-y * 4.5).toFixed(2)}deg`);
+        card.style.setProperty("--tilt-y", `${(x * 4.5).toFixed(2)}deg`);
+        card.style.setProperty("--glow-x", `${((x + 0.5) * 100).toFixed(1)}%`);
+        card.style.setProperty("--glow-y", `${((y + 0.5) * 100).toFixed(1)}%`);
+      });
+
+      document.addEventListener("mouseout", (e) => {
+        const card = e.target.closest(".flavour-card, .cat-card, .hero-card");
+        if (card && !card.contains(e.relatedTarget)) {
+          card.style.removeProperty("--tilt-x");
+          card.style.removeProperty("--tilt-y");
+        }
+      });
+    }
+  }
+
+  function initPjaxNavigation() {
+    if (window.location.protocol === "file:") return;
+
+    const loadedScripts = new Set(
+      Array.from(document.scripts)
+        .map((s) => s.getAttribute("src"))
+        .filter(Boolean)
+    );
+    let navigating = false;
+
+    function loadScript(src) {
+      return new Promise((resolve) => {
+        if (loadedScripts.has(src)) {
+          resolve();
+          return;
+        }
+        const s = document.createElement("script");
+        s.src = src;
+        s.onload = () => {
+          loadedScripts.add(src);
+          resolve();
+        };
+        s.onerror = () => resolve();
+        document.body.appendChild(s);
+      });
+    }
+
+    async function navigateTo(url, pushState) {
+      if (navigating) return;
+      navigating = true;
+      try {
+        const res = await fetch(url, { credentials: "same-origin" });
+        if (!res.ok) {
+          window.location.href = url;
+          return;
+        }
+        const html = await res.text();
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const newMain = doc.querySelector("main");
+        const curMain = document.querySelector("main");
+        if (!newMain || !curMain) {
+          window.location.href = url;
+          return;
+        }
+
+        curMain.replaceWith(newMain);
+        newMain.classList.add("sh-page-enter");
+        document.title = doc.title;
+        document.body.dataset.page = doc.body.dataset.page || "";
+
+        if (pushState) {
+          window.history.pushState({ url }, "", url);
+        }
+
+        renderHeader();
+        hydrateConfigBindings();
+        updateBoxBadges();
+        initImageLoadingEffects();
+        initScrollReveal();
+
+        const targetScripts = Array.from(doc.querySelectorAll("script[src]"))
+          .map((s) => s.getAttribute("src"))
+          .filter((src) => src && src !== "js/config.js" && src !== "js/app.js");
+
+        for (const src of targetScripts) {
+          await loadScript(src);
+        }
+
+        window.dispatchEvent(new CustomEvent("slicehaven:pageload"));
+
+        const parsed = new URL(url, window.location.href);
+        if (parsed.hash) {
+          const targetEl = document.getElementById(parsed.hash.slice(1));
+          if (targetEl) targetEl.scrollIntoView();
+        } else {
+          window.scrollTo(0, 0);
+        }
+        window.dispatchEvent(new Event("scroll"));
+      } catch {
+        window.location.href = url;
+      } finally {
+        navigating = false;
+      }
+    }
+
+    document.addEventListener("click", (e) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      const link = e.target.closest("a[href]");
+      if (!link) return;
+      if (link.target === "_blank" || link.hasAttribute("download")) return;
+
+      const rawHref = link.getAttribute("href");
+      if (!rawHref || rawHref.startsWith("#") || rawHref.startsWith("mailto:") || rawHref.startsWith("tel:")) return;
+
+      let targetUrl;
+      try {
+        targetUrl = new URL(link.href, window.location.href);
+      } catch {
+        return;
+      }
+      if (targetUrl.origin !== window.location.origin) return;
+      if (
+        targetUrl.pathname === window.location.pathname &&
+        targetUrl.search === window.location.search &&
+        targetUrl.hash
+      ) {
+        return;
+      }
+
+      e.preventDefault();
+      navigateTo(targetUrl.href, true);
+    });
+
+    window.addEventListener("popstate", () => {
+      navigateTo(window.location.href, false);
+    });
+  }
+
+  async function syncRemoteConfig() {
+    if (window.location.protocol === "file:") return;
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 1500);
+      const res = await fetch("/api/config", { signal: controller.signal, cache: "no-store" });
+      clearTimeout(timer);
+      if (!res.ok) return;
+      const remote = await res.json();
+      if (remote && remote.business && Array.isArray(remote.flavours)) {
+        Object.assign(window.SLICE_HAVEN_CONFIG, remote);
+      }
+    } catch (_) {}
+  }
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    ensureFavicon();
+    initPageLoader();
+    await syncRemoteConfig();
     renderHeader();
     renderFooter();
     renderFloatingControls();
     hydrateConfigBindings();
     bindGlobalAddButtons();
     updateBoxBadges();
+    initScrollProgress();
+    initImageLoadingEffects();
+    initScrollReveal();
+    initInteractiveEffects();
+    initPjaxNavigation();
   });
 })();

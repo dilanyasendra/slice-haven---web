@@ -477,3 +477,14 @@ window.SLICE_HAVEN_CONFIG = {
     }
   ]
 };
+
+(function applyAdminPreviewConfig() {
+  try {
+    const raw = localStorage.getItem("sliceHavenAdminConfigV1");
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (saved && typeof saved === "object" && saved.business && Array.isArray(saved.flavours)) {
+      window.SLICE_HAVEN_CONFIG = saved;
+    }
+  } catch (_) {}
+})();

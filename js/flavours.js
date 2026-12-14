@@ -5,7 +5,7 @@
   const CFG = window.SLICE_HAVEN_CONFIG;
   const App = window.SliceHavenApp;
 
-  document.addEventListener("DOMContentLoaded", () => {
+  function initFlavours() {
     const tabsHost = document.getElementById("flavour-tabs");
     const gridHost = document.getElementById("flavour-grid");
     const chartHost = document.getElementById("flavour-chart-grid");
@@ -77,5 +77,8 @@
 
     renderTabs();
     renderGrid();
-  });
+  }
+
+  document.addEventListener("DOMContentLoaded", initFlavours);
+  window.addEventListener("slicehaven:pageload", initFlavours);
 })();

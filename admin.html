@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Studio | Slice Haven</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="admin">
+  <header id="site-header"></header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <span class="eyebrow">Owner Studio</span>
+        <h1 class="section-title">Slice Haven Admin Panel</h1>
+        <p class="section-subtitle">
+          Manage incoming pre-orders, daily bake counts, flavours, prices, delivery zones, and business details.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div id="admin-login-view" class="card" style="max-width:440px; margin:0 auto; display:none;">
+          <h2 style="margin-bottom:8px;">Owner Sign In</h2>
+          <p class="text-muted" style="font-size:0.92rem;">Enter your Slice Haven admin password to manage orders and menu data.</p>
+          <form id="admin-login-form" class="mt-2" style="display:grid; gap:12px;">
+            <label style="display:grid; gap:6px; font-size:0.86rem; font-weight:600;">
+              <span>Admin Password</span>
+              <input type="password" id="admin-password-input" class="admin-input" placeholder="Enter password" required>
+            </label>
+            <div id="admin-login-error" class="text-muted" style="color:#B93748; font-size:0.86rem; display:none;"></div>
+            <button type="submit" class="btn btn-primary">Sign In</button>
+          </form>
+        </div>
+
+        <div id="admin-studio-app" style="display:none;">
+          <div class="admin-toolbar">
+            <div class="admin-tabs" role="tablist" aria-label="Admin sections">
+              <button type="button" class="filter-tab is-active" data-admin-tab="dashboard">Dashboard</button>
+              <button type="button" class="filter-tab" data-admin-tab="orders">Orders</button>
+              <button type="button" class="filter-tab" data-admin-tab="flavours">Flavours</button>
+              <button type="button" class="filter-tab" data-admin-tab="delivery">Delivery &amp; Rules</button>
+              <button type="button" class="filter-tab" data-admin-tab="content">Reviews &amp; FAQs</button>
+              <button type="button" class="filter-tab" data-admin-tab="business">Business Info</button>
+            </div>
+            <div class="admin-actions">
+              <button type="button" class="btn btn-outline btn-sm" id="admin-reset-btn">Reset</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="admin-save-btn">Save Changes</button>
+              <button type="button" class="btn btn-primary btn-sm" id="admin-export-btn">Download config.js</button>
+              <button type="button" class="btn btn-outline btn-sm" id="admin-logout-btn" style="display:none;">Sign Out</button>
+            </div>
+          </div>
+
+          <div id="admin-status-banner" class="info-card mb-2" style="display:none;"></div>
+          <div id="admin-panel-body"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
