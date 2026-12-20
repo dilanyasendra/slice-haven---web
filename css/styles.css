@@ -2217,3 +2217,217 @@ ul, ol {
   border-radius: var(--radius-sm);
   background: var(--bg-cream);
 }
+
+/* ==========================================================================
+   Product Item Detail Card Modal
+   ========================================================================== */
+
+.is-clickable {
+  cursor: pointer;
+}
+
+.flavour-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.flavour-quick-view {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  background: rgba(35, 27, 18, 0.84);
+  color: #FCF9F2;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(217, 180, 90, 0.55);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: none;
+}
+
+.flavour-media:hover .flavour-quick-view {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.sh-product-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 320;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(27, 20, 13, 0.68);
+  backdrop-filter: blur(6px);
+}
+
+.sh-product-modal.is-open {
+  display: flex;
+}
+
+.sh-pm-card {
+  position: relative;
+  width: min(100%, 780px);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  animation: shPageEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sh-pm-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 4;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--border-warm);
+  background: rgba(252, 249, 242, 0.94);
+  color: var(--ink-choco);
+  font-size: 1.45rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sh-pm-close:hover {
+  background: var(--ink-choco);
+  color: #FFFFFF;
+}
+
+.sh-pm-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 700px) {
+  .sh-pm-grid {
+    grid-template-columns: 0.95fr 1.05fr;
+  }
+}
+
+.sh-pm-media {
+  position: relative;
+  background: var(--bg-warm);
+  min-height: 240px;
+}
+
+.sh-pm-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  max-height: 420px;
+}
+
+.sh-pm-body {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sh-pm-title {
+  margin: 0;
+  font-size: clamp(1.4rem, 2.4vw, 1.85rem);
+}
+
+.sh-pm-price {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--gold-deep);
+}
+
+.sh-pm-price small {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.sh-pm-desc {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.sh-pm-specs {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-cream);
+  border: 1px solid var(--border-warm);
+}
+
+@media (min-width: 480px) {
+  .sh-pm-specs {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .sh-pm-spec--full {
+    grid-column: span 2;
+  }
+}
+
+.sh-pm-spec {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sh-pm-spec span {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+
+.sh-pm-spec strong {
+  font-size: 0.86rem;
+  color: var(--ink-choco);
+  font-weight: 600;
+}
+
+.sh-pm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+/* Mobile header fix: keep the hamburger button always on-screen */
+.header-inner { gap: 8px; }
+.brand { min-width: 0; }
+.nav-actions { flex-shrink: 0; }
+.menu-toggle { flex-shrink: 0; }
+
+@media (max-width: 640px) {
+  .brand-sub { display: none; }
+  .brand { font-size: 1.05rem; gap: 8px; }
+  .brand-icon { width: 34px; height: 34px; }
+  .nav-cta {
+    padding: 8px 10px;
+    font-size: 0.78rem;
+    min-height: 38px;
+    white-space: nowrap;
+  }
+}
+
+/* On small phones the header "Build Your Box" button is hidden to make room.
+   The same button (with the 0/4 counter) is the first action inside the opened menu. */
+@media (max-width: 420px) {
+  .nav-actions .nav-cta { display: none; }
+}

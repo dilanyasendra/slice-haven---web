@@ -488,10 +488,11 @@
       .join("");
 
     return `
-      <article class="flavour-card" data-category="${flavour.category}">
+      <article class="flavour-card is-clickable" data-category="${flavour.category}" data-view-product="${flavour.id}" tabindex="0" aria-label="View details for ${flavour.name}">
         <div class="flavour-media">
           <img src="${flavour.image}" alt="${flavour.name} cake slice" loading="lazy">
           ${badgesHtml ? `<div class="flavour-badges">${badgesHtml}</div>` : ""}
+          <span class="flavour-quick-view">View Details</span>
         </div>
         <div class="flavour-body">
           <span class="flavour-cat">${flavour.categoryLabel}</span>
@@ -507,6 +508,108 @@
         </div>
       </article>
     `;
+  }
+
+  function openProductModal(flavourId) {
+    const flavour = getFlavourById(flavourId);
+    if (!flavour) return;
+
+    let modal = document.getElementById("sh-product-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "sh-product-modal";
+      modal.className = "sh-product-modal";
+      modal.setAttribute("role", "dialog");
+      modal.setAttribute("aria-modal", "true");
+      modal.setAttribute("aria-labelledby", "sh-pm-title");
+      document.body.appendChild(modal);
+
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal || e.target.closest("[data-close-pm]")) {
+          modal.classList.remove("is-open");
+          document.body.style.overflow = "";
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && modal.classList.contains("is-open")) {
+          modal.classList.remove("is-open");
+          document.body.style.overflow = "";
+        }
+      });
+    }
+
+    const badgesHtml = (flavour.tags || [])
+      .map((tag) => `<span class="badge badge--${tag.toLowerCase()}">${tag}</span>`)
+      .join("");
+
+    const isCream = flavour.category === "cream" || flavour.category === "swiss-roll";
+    const storageTip = isCream
+      ? "Keep refrigerated and enjoy within 2 days for peak whipped cream freshness."
+      : "Store airtight at cool room temperature (1 day) or refrigerated up to 3–4 days. Rest 15 mins before serving.";
+
+    modal.innerHTML = `
+      <div class="sh-pm-card">
+        <button type="button" class="sh-pm-close" data-close-pm aria-label="Close product details">&times;</button>
+        <div class="sh-pm-grid">
+          <div class="sh-pm-media">
+            <img src="${flavour.image}" alt="${flavour.name} cake slice">
+            ${badgesHtml ? `<div class="flavour-badges">${badgesHtml}</div>` : ""}
+          </div>
+          <div class="sh-pm-body">
+            <span class="flavour-cat">${flavour.categoryLabel} &bull; ${flavour.tier} Tier</span>
+            <h2 id="sh-pm-title" class="sh-pm-title">${flavour.name}</h2>
+            <div class="sh-pm-price">${formatLKR(flavour.price)} <small>/ individual slice</small></div>
+            <p class="sh-pm-desc">${flavour.description}</p>
+
+            <div class="sh-pm-specs">
+              <div class="sh-pm-spec">
+                <span>Allergens</span>
+                <strong>${flavour.allergens.join(", ")}</strong>
+              </div>
+              <div class="sh-pm-spec">
+                <span>Pre-Order Notice</span>
+                <strong>Min ${CFG.ordering.minNoticeDays} days (before ${CFG.ordering.cutoffTime})</strong>
+              </div>
+              <div class="sh-pm-spec sh-pm-spec--full">
+                <span>Freshness &amp; Storage</span>
+                <strong>${storageTip}</strong>
+              </div>
+            </div>
+
+            <div class="sh-pm-actions">
+              <button type="button" class="btn btn-primary" data-add-slice="${flavour.id}">
+                + Add to My Box
+              </button>
+              <a href="build-box.html" class="btn btn-outline">
+                Go to Box Builder
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    modal.classList.add("is-open");
+    document.body.style.overflow = "hidden";
+  }
+
+  function bindProductDetailCards() {
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("[data-add-slice], [data-inc-id], [data-dec-id], button, a")) return;
+      const trigger = e.target.closest("[data-view-product]");
+      if (!trigger) return;
+      const id = trigger.getAttribute("data-view-product");
+      openProductModal(id);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const trigger = e.target.closest("[data-view-product]");
+      if (!trigger || trigger.tagName === "BUTTON" || trigger.tagName === "A") return;
+      e.preventDefault();
+      openProductModal(trigger.getAttribute("data-view-product"));
+    });
   }
 
   function bindGlobalAddButtons() {
@@ -530,6 +633,7 @@
     getBoxSummary,
     showToast,
     renderFlavourCard,
+    openProductModal,
     updateBoxBadges
   };
 
@@ -850,7 +954,13 @@
     renderFloatingControls();
     hydrateConfigBindings();
     bindGlobalAddButtons();
+    bindProductDetailCards();
     updateBoxBadges();
+    window.addEventListener("slicehaven:pageload", () => {
+      const m = document.getElementById("sh-product-modal");
+      if (m) m.classList.remove("is-open");
+      document.body.style.overflow = "";
+    });
     initScrollProgress();
     initImageLoadingEffects();
     initScrollReveal();

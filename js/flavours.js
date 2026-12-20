@@ -59,7 +59,7 @@
       chartHost.innerHTML = chartItems
         .map(
           (f) => `
-            <div class="chart-tile">
+            <div class="chart-tile is-clickable" data-view-product="${f.id}" tabindex="0" aria-label="View details for ${f.name}">
               <div class="chart-swatch" style="background:${f.swatch};">
                 <span>#${String(f.chartOrder).padStart(2, "0")}</span>
                 <span>${f.tags.includes("Eggless") ? "Eggless" : f.tier}</span>

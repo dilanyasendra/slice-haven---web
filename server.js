@@ -3,7 +3,7 @@
  * Zero external dependencies (uses Node.js built-in http + node:sqlite).
  *
  * Run: node server.js
- * Env: PORT=3000  ADMIN_PASSWORD=slicehaven2026
+ * Env: PORT=3000  ADMIN_PASSWORD must be set (10+ characters)
  */
 const http = require("node:http");
 const fs = require("node:fs");
@@ -12,11 +12,16 @@ const crypto = require("node:crypto");
 const vm = require("node:vm");
 const { DatabaseSync } = require("node:sqlite");
 
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+if (!ADMIN_PASSWORD || ADMIN_PASSWORD.length < 10) {
+  console.error("Set a strong ADMIN_PASSWORD environment variable (10+ characters).");
+  process.exit(1);
+}
+
 const ROOT_DIR = __dirname;
 const DATA_DIR = path.join(ROOT_DIR, "data");
 const DB_PATH = path.join(DATA_DIR, "slice-haven.db");
 const PORT = Number(process.env.PORT || 3000);
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "slicehaven2026";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -28,8 +33,91 @@ const MIME_TYPES = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
+  ".woff2": "font/woff2",
   ".ico": "image/x-icon"
 };
+
+const PUBLIC_ROOT_HTML = /^\/[\w-]+\.html$/;
+const PUBLIC_DIRS = /^\/(css|js|assets)\//;
+
+function isPublicPath(p) {
+  if (p.includes("..") || p.includes("\0")) return false;
+  return PUBLIC_ROOT_HTML.test(p) || PUBLIC_DIRS.test(p);
+}
+
+function passwordMatches(input) {
+  const a = crypto.createHash("sha256").update(String(input)).digest();
+  const b = crypto.createHash("sha256").update(ADMIN_PASSWORD).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+const hits = new Map();
+function tooMany(key, max, windowMs) {
+  const now = Date.now();
+  const list = (hits.get(key) || []).filter((t) => now - t < windowMs);
+  list.push(now);
+  hits.set(key, list);
+  return list.length > max;
+}
+function clientIp(req) {
+  return (req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+}
+
+function sessionCookie(value, maxAge) {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  return `sh_admin_session=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure}`;
+}
+
+function parseCutoff(str) {
+  const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(str || "");
+  if (!m) return null;
+  let h = Number(m[1]) % 12;
+  if (m[3].toUpperCase() === "PM") h += 12;
+  return { h, min: Number(m[2]) };
+}
+
+function colomboNowParts() {
+  const fmt = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Colombo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  });
+  const parts = Object.fromEntries(fmt.formatToParts(new Date()).map((p) => [p.type, p.value]));
+  return {
+    year: Number(parts.year),
+    month: Number(parts.month),
+    day: Number(parts.day),
+    hour: Number(parts.hour),
+    minute: Number(parts.minute)
+  };
+}
+
+function minDeliveryDate(cfg) {
+  const now = colomboNowParts();
+  let days = Number(cfg.ordering.minNoticeDays) || 0;
+  const c = parseCutoff(cfg.ordering.cutoffTime);
+  if (c && (now.hour > c.h || (now.hour === c.h && now.minute >= c.min))) days += 1;
+  const utc = new Date(Date.UTC(now.year, now.month - 1, now.day + days));
+  const y = utc.getUTCFullYear();
+  const m = String(utc.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(utc.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function isRealDate(iso) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+function isValidSriLankanPhone(raw) {
+  const digits = String(raw || "").replace(/[\s\-()]/g, "");
+  return /^(\+94|0)?7\d{8}$/.test(digits) || /^(\+94|0)\d{9}$/.test(digits);
+}
 
 if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -153,10 +241,16 @@ function serveStaticFile(reqPath, res) {
   let relPath = decodeURIComponent(reqPath.split("?")[0]);
   if (relPath === "/") relPath = "/index.html";
 
-  const safePath = path.normalize(relPath).replace(/^(\.\.[/\\])+/, "");
-  const fullPath = path.join(ROOT_DIR, safePath);
+  if (!isPublicPath(relPath)) {
+    res.writeHead(403);
+    res.end("Forbidden");
+    return;
+  }
 
-  if (!fullPath.startsWith(ROOT_DIR) || fullPath.includes(`${path.sep}data${path.sep}`)) {
+  const segments = relPath.split("/").filter(Boolean);
+  const fullPath = path.resolve(ROOT_DIR, ...segments);
+  const rootResolved = path.resolve(ROOT_DIR);
+  if (fullPath !== rootResolved && !fullPath.startsWith(rootResolved + path.sep)) {
     res.writeHead(403);
     res.end("Forbidden");
     return;
@@ -187,55 +281,98 @@ const server = http.createServer(async (req, res) => {
 
     // Public: Create pre-order
     if (req.method === "POST" && pathname === "/api/orders") {
+      if (tooMany(`order:${clientIp(req)}`, 10, 60 * 60 * 1000)) {
+        return sendJson(res, 429, { error: "Too many orders. Please try again later." });
+      }
       const body = await readJsonBody(req);
       const {
         customerName,
         phone,
         area,
         address,
+        landmark = "",
         deliveryDate,
         timeSlot,
         paymentMethod,
         notes = "",
-        slices = [],
-        subtotal = 0,
-        deliveryFee = 0,
-        total = 0
+        slices = []
       } = body;
 
-      if (!customerName || !phone || !area || !deliveryDate || !Array.isArray(slices) || !slices.length) {
-        return sendJson(res, 400, { error: "Missing required order fields." });
+      const cfg = getStoredConfig();
+      const flavours = (Array.isArray(slices) ? slices : []).map((s) =>
+        cfg.flavours.find((f) => f.id === s.id)
+      );
+      if (flavours.length !== cfg.ordering.slicesPerBox || flavours.some((f) => !f)) {
+        return sendJson(res, 400, { error: "Invalid slices." });
+      }
+      const areaObj = cfg.deliveryAreas.find((a) => a.name === area);
+      if (!areaObj) return sendJson(res, 400, { error: "Unknown delivery area." });
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(deliveryDate)) || !isRealDate(String(deliveryDate))) {
+        return sendJson(res, 400, { error: "Invalid date." });
+      }
+      if (String(deliveryDate) < minDeliveryDate(cfg)) {
+        return sendJson(res, 400, { error: "Delivery date is too soon." });
+      }
+      if (!isValidSriLankanPhone(phone)) {
+        return sendJson(res, 400, { error: "Invalid phone number." });
       }
 
-      const orderCode = `SH-${Math.floor(1000 + Math.random() * 9000)}-${Date.now().toString().slice(-3)}`;
+      const subtotal = flavours.reduce((n, f) => n + Number(f.price), 0);
+      const deliveryFee = Number(areaObj.fee);
+      const total = subtotal + deliveryFee;
+      const cleanSlices = flavours.map((f) => ({ id: f.id, name: f.name, price: f.price }));
+
+      const cut = (v, n) => String(v || "").trim().slice(0, n);
+      const cleanName = cut(customerName, 80);
+      const cleanPhone = cut(phone, 20);
+      const cleanAddress = cut(address, 300);
+      const cleanLandmark = cut(landmark, 120);
+      const cleanNotes = cut(notes, 500);
+      if (cleanName.length < 2) return sendJson(res, 400, { error: "Invalid name." });
+      if (cleanAddress.length < 5) return sendJson(res, 400, { error: "Invalid address." });
+      const storedNotes = cleanLandmark
+        ? `${cleanNotes}${cleanNotes ? "\n" : ""}Landmark: ${cleanLandmark}`.slice(0, 500)
+        : cleanNotes;
+
       const now = new Date().toISOString();
+      let info = null;
+      let orderCode = "";
+      for (let attempt = 0; attempt < 3; attempt++) {
+        orderCode = "SH-" + crypto.randomBytes(3).toString("hex").toUpperCase();
+        try {
+          info = db
+            .prepare(
+              `INSERT INTO orders (
+                order_code, customer_name, phone, area, address,
+                delivery_date, time_slot, payment_method, notes,
+                slices_json, subtotal, delivery_fee, total, status, created_at
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending', ?)`
+            )
+            .run(
+              orderCode,
+              cleanName,
+              cleanPhone,
+              areaObj.name,
+              cleanAddress,
+              String(deliveryDate),
+              cut(timeSlot, 80),
+              cut(paymentMethod || "Cash on Delivery", 40),
+              storedNotes,
+              JSON.stringify(cleanSlices),
+              subtotal,
+              deliveryFee,
+              total,
+              now
+            );
+          break;
+        } catch (err) {
+          const msg = String(err && err.message);
+          const unique = err && (err.code === "SQLITE_CONSTRAINT_UNIQUE" || /UNIQUE constraint failed/i.test(msg));
+          if (!unique || attempt === 2) throw err;
+        }
+      }
 
-      const info = db
-        .prepare(
-          `INSERT INTO orders (
-            order_code, customer_name, phone, area, address,
-            delivery_date, time_slot, payment_method, notes,
-            slices_json, subtotal, delivery_fee, total, status, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending', ?)`
-        )
-        .run(
-          orderCode,
-          String(customerName).trim(),
-          String(phone).trim(),
-          String(area).trim(),
-          String(address || "").trim(),
-          String(deliveryDate).trim(),
-          String(timeSlot || "").trim(),
-          String(paymentMethod || "Cash on Delivery").trim(),
-          String(notes || "").trim(),
-          JSON.stringify(slices),
-          Number(subtotal) || 0,
-          Number(deliveryFee) || 0,
-          Number(total) || 0,
-          now
-        );
-
-      return sendJson(res, 201, { ok: true, id: info.lastInsertRowid, orderCode });
+      return sendJson(res, 201, { ok: true, id: info.lastInsertRowid, orderCode, total });
     }
 
     // Admin Auth: Check session
@@ -246,7 +383,10 @@ const server = http.createServer(async (req, res) => {
     // Admin Auth: Login
     if (req.method === "POST" && pathname === "/api/admin/login") {
       const body = await readJsonBody(req);
-      if (String(body.password || "") !== ADMIN_PASSWORD) {
+      if (tooMany(`login:${clientIp(req)}`, 5, 15 * 60 * 1000)) {
+        return sendJson(res, 429, { error: "Too many login attempts. Try again later." });
+      }
+      if (!passwordMatches(body.password || "")) {
         return sendJson(res, 401, { error: "Invalid admin password." });
       }
       const token = crypto.randomBytes(24).toString("hex");
@@ -262,7 +402,7 @@ const server = http.createServer(async (req, res) => {
         200,
         { ok: true },
         {
-          "Set-Cookie": `sh_admin_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${7 * 24 * 60 * 60}`
+          "Set-Cookie": sessionCookie(token, 7 * 24 * 60 * 60)
         }
       );
     }
@@ -277,7 +417,7 @@ const server = http.createServer(async (req, res) => {
         res,
         200,
         { ok: true },
-        { "Set-Cookie": "sh_admin_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0" }
+        { "Set-Cookie": sessionCookie("", 0) }
       );
     }
 

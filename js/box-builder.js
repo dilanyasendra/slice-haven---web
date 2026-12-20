@@ -5,6 +5,12 @@
   const CFG = window.SLICE_HAVEN_CONFIG;
   const App = window.SliceHavenApp;
 
+  function escapeHtml(v) {
+    return String(v ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
   function initBoxBuilder() {
     const root = document.getElementById("box-builder-app");
     if (!root) return;
@@ -28,15 +34,27 @@
       note: ""
     };
 
-    function getMinDateString() {
-      const d = new Date();
-      d.setHours(0, 0, 0, 0);
-      d.setDate(d.getDate() + CFG.ordering.minNoticeDays);
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      return `${y}-${m}-${day}`;
-    }
+  function parseCutoff(str) {
+    const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(str || "");
+    if (!m) return null;
+    let h = Number(m[1]) % 12;
+    if (m[3].toUpperCase() === "PM") h += 12;
+    return { h, min: Number(m[2]) };
+  }
+
+  function getMinDateString() {
+    const now = new Date();
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    let days = CFG.ordering.minNoticeDays;
+    const c = parseCutoff(CFG.ordering.cutoffTime);
+    if (c && (now.getHours() > c.h || (now.getHours() === c.h && now.getMinutes() >= c.min))) days += 1;
+    d.setDate(d.getDate() + days);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
 
     function formatDisplayDate(iso) {
       if (!iso) return "Not selected";
@@ -178,7 +196,7 @@
             </div>
             <details style="text-align:left; max-width:520px; margin:0 auto 24px; background:var(--bg-cream); padding:14px 16px; border-radius:12px; border:1px solid var(--border-warm);">
               <summary style="font-weight:700; cursor:pointer;">View Order Summary Text</summary>
-              <pre style="white-space:pre-wrap; font-family:inherit; font-size:0.86rem; margin:12px 0 0; color:var(--ink-muted);">${lastOrderText}</pre>
+              <pre style="white-space:pre-wrap; font-family:inherit; font-size:0.86rem; margin:12px 0 0; color:var(--ink-muted);">${escapeHtml(lastOrderText)}</pre>
             </details>
             <button type="button" class="btn btn-primary" id="start-new-box-btn">Build Another Box</button>
           </div>
@@ -261,7 +279,7 @@
                           summary.count < summary.max &&
                           (CFG.ordering.allowDuplicateFlavours || qty === 0);
                         return `
-                          <div class="picker-item">
+                          <div class="picker-item is-clickable" data-view-product="${f.id}" title="Click for ${f.name} details">
                             <img src="${f.image}" alt="${f.name}">
                             <div class="picker-item-info">
                               <h4>${f.name}</h4>
@@ -348,11 +366,11 @@
               <div class="form-row-2">
                 <div class="field">
                   <label for="cust-name">Full Name *</label>
-                  <input type="text" id="cust-name" placeholder="e.g. Amaya Perera" value="${state.customerName.replace(/"/g, "&quot;")}" required>
+                  <input type="text" id="cust-name" placeholder="e.g. Amaya Perera" value="${escapeHtml(state.customerName)}" required>
                 </div>
                 <div class="field">
                   <label for="cust-phone">WhatsApp Phone Number *</label>
-                  <input type="tel" id="cust-phone" placeholder="e.g. 077 123 4567" value="${state.phone.replace(/"/g, "&quot;")}" required>
+                  <input type="tel" id="cust-phone" placeholder="e.g. 077 123 4567" value="${escapeHtml(state.phone)}" required>
                 </div>
               </div>
 
@@ -371,13 +389,13 @@
                 </div>
                 <div class="field">
                   <label for="cust-landmark">Nearest Town / Landmark</label>
-                  <input type="text" id="cust-landmark" placeholder="e.g. Near Nagoda Junction" value="${state.landmark.replace(/"/g, "&quot;")}">
+                  <input type="text" id="cust-landmark" placeholder="e.g. Near Nagoda Junction" value="${escapeHtml(state.landmark)}">
                 </div>
               </div>
 
               <div class="field">
                 <label for="cust-address">Delivery Address *</label>
-                <textarea id="cust-address" rows="2" placeholder="House number, street name, lane..." required>${state.address}</textarea>
+                <textarea id="cust-address" rows="2" placeholder="House number, street name, lane..." required>${escapeHtml(state.address)}</textarea>
               </div>
 
               <div class="field">
@@ -398,7 +416,7 @@
 
               <div class="field">
                 <label for="cust-note">Special Note (Optional)</label>
-                <textarea id="cust-note" rows="2" placeholder="e.g. Birthday gift message card, allergen note, or gate call instructions...">${state.note}</textarea>
+                <textarea id="cust-note" rows="2" placeholder="e.g. Birthday gift message card, allergen note, or gate call instructions...">${escapeHtml(state.note)}</textarea>
               </div>
             </div>
 
@@ -436,10 +454,10 @@
           <div class="card" style="background:var(--bg-cream); margin-bottom:16px;">
             <h3 style="font-size:1.1rem;">Delivery &amp; Customer Details</h3>
             <p style="margin-bottom:6px;"><strong>Date &amp; Time:</strong> ${formatDisplayDate(state.deliveryDate)} &middot; ${slot.label} (${slot.window})</p>
-            <p style="margin-bottom:6px;"><strong>Customer:</strong> ${state.customerName} (${state.phone})</p>
-            <p style="margin-bottom:6px;"><strong>Area &amp; Address:</strong> ${state.area} — ${state.address}${state.landmark ? ` (Near ${state.landmark})` : ""}</p>
-            <p style="margin-bottom:${state.note ? "6px" : "0"};"><strong>Payment:</strong> ${payment.label}</p>
-            ${state.note ? `<p style="margin-bottom:0;"><strong>Note:</strong> ${state.note}</p>` : ""}
+            <p style="margin-bottom:6px;"><strong>Customer:</strong> ${escapeHtml(state.customerName)} (${escapeHtml(state.phone)})</p>
+            <p style="margin-bottom:6px;"><strong>Area &amp; Address:</strong> ${escapeHtml(state.area)} — ${escapeHtml(state.address)}${state.landmark ? ` (Near ${escapeHtml(state.landmark)})` : ""}</p>
+            <p style="margin-bottom:${state.note ? "6px" : "0"};"><strong>Payment:</strong> ${escapeHtml(payment.label)}</p>
+            ${state.note ? `<p style="margin-bottom:0;"><strong>Note:</strong> ${escapeHtml(state.note)}</p>` : ""}
           </div>
 
           <div class="card" style="background:var(--bg-blush); border-color:var(--accent-pink-soft);">
@@ -488,7 +506,7 @@
             <strong>${App.formatLKR(summary.subtotal)}</strong>
           </div>
           <div class="summary-row">
-            <span>Delivery ${state.area ? `(${state.area})` : ""}</span>
+            <span>Delivery ${state.area ? `(${escapeHtml(state.area)})` : ""}</span>
             <strong>${fee !== null ? App.formatLKR(fee) : "Select area"}</strong>
           </div>
           <div class="summary-row summary-row--total">
@@ -715,7 +733,8 @@
                 deliveryDate: state.deliveryDate,
                 timeSlot: slotObj ? `${slotObj.label} (${slotObj.window})` : state.timeSlot,
                 paymentMethod: paymentObj ? paymentObj.label : state.paymentMethod,
-                notes: state.notes,
+                notes: state.note,
+                landmark: state.landmark,
                 slices: summary.items.map((item) => ({
                   id: item.id,
                   name: item.name,
@@ -725,7 +744,7 @@
                 deliveryFee,
                 total: summary.subtotal + deliveryFee
               })
-            }).catch(() => {});
+            }).catch((e) => console.warn("Order not saved to server:", e));
           }
 
           window.open(url, "_blank", "noopener");

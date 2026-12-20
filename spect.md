@@ -45,7 +45,7 @@ Maps directly to `SLICE_HAVEN_CONFIG.flavours` and `categories`:
   - Description & allergens (`Dairy`, `Eggs`, `Gluten`, `Nuts`, etc.)
   - Price (`LKR`) & tier (`Standard` / `Premium`)
   - Tags (`Popular`, `New`, `Eggless`, `Premium`) & `popular` homepage toggle
-  - Swatch color & image upload/path (`assets/cakes n/...`)
+  - Swatch color & image upload/path (`assets/cakes/...`)
 - **In-Stock / Sold-Out Toggle**: Temporarily hide or mark a flavour as sold out without deleting it.
 
 ### 3.4 Delivery Zones & Ordering Rules

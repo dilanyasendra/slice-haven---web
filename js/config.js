@@ -10,9 +10,13 @@ window.SLICE_HAVEN_CONFIG = {
     name: "Slice Haven",
     tagline: "Pick 4 slices. Taste the joy.",
     subTagline: "Handcrafted 4-slice cake boxes baked fresh to order and delivered across Kalutara.",
-    whatsappNumber: "94770000000", // Replace with your WhatsApp number (94 + 9 digits, no '+' or spaces)
+    // TODO(owner): replace with real value — 94 followed by 9 digits, no '+' or spaces
+    whatsappNumber: "94770000000",
+    // TODO(owner): replace with real value
     displayPhone: "+94 77 000 0000",
-    facebookUrl: "https://www.facebook.com/slicehavenkalutara", // Replace with your Facebook page URL
+    // TODO(owner): replace with real value
+    facebookUrl: "https://www.facebook.com/slicehavenkalutara",
+    // TODO(owner): replace with real value
     email: "hello@slicehaven.lk",
     location: "Kalutara, Sri Lanka",
     orderHours: "Daily, 8:30 AM – 8:00 PM",
@@ -422,29 +426,7 @@ window.SLICE_HAVEN_CONFIG = {
     }
   ],
 
-  reviews: [
-    {
-      author: "Dilani Perera",
-      area: "Kalutara South",
-      rating: 5,
-      source: "Facebook Review (Sample)",
-      quote: "Ordered a 4-slice box for our office tea break—everyone got their favourite flavour! The Red Velvet and Banana Walnut were so fresh."
-    },
-    {
-      author: "Kasun Jayasinghe",
-      area: "Nagoda",
-      rating: 5,
-      source: "Facebook Review (Sample)",
-      quote: "Best idea for small families. Instead of buying one whole cake, we tried Lotus Biscoff, Chocolate Fudge, Vanilla, and Strawberry Cream."
-    },
-    {
-      author: "Nethmi Silva",
-      area: "Kalutara North",
-      rating: 5,
-      source: "Facebook Review (Sample)",
-      quote: "Super easy to order on my phone and send via WhatsApp. Packaging was neat and ready right on time for my sister's birthday."
-    }
-  ],
+  reviews: [],
 
   faqs: [
     {
