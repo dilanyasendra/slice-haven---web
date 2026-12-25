@@ -12,11 +12,9 @@ const crypto = require("node:crypto");
 const vm = require("node:vm");
 const { DatabaseSync } = require("node:sqlite");
 
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
-if (!ADMIN_PASSWORD || ADMIN_PASSWORD.length < 10) {
-  console.error("Set a strong ADMIN_PASSWORD environment variable (10+ characters).");
-  process.exit(1);
-}
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD && process.env.ADMIN_PASSWORD.length >= 10
+  ? process.env.ADMIN_PASSWORD
+  : null;
 
 const ROOT_DIR = __dirname;
 const DATA_DIR = path.join(ROOT_DIR, "data");
@@ -46,10 +44,18 @@ function isPublicPath(p) {
 }
 
 function passwordMatches(input) {
+  if (!ADMIN_PASSWORD) return false;
   const a = crypto.createHash("sha256").update(String(input)).digest();
   const b = crypto.createHash("sha256").update(ADMIN_PASSWORD).digest();
   return crypto.timingSafeEqual(a, b);
 }
+
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "geolocation=(), microphone=(), camera=()"
+};
 
 const hits = new Map();
 function tooMany(key, max, windowMs) {
@@ -60,12 +66,46 @@ function tooMany(key, max, windowMs) {
   return list.length > max;
 }
 function clientIp(req) {
-  return (req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+  if (process.env.TRUST_PROXY === "1") {
+    const fwd = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+    if (fwd) return fwd;
+  }
+  return req.socket.remoteAddress || "unknown";
 }
 
-function sessionCookie(value, maxAge) {
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, list] of hits.entries()) {
+    const fresh = list.filter((t) => now - t < 60 * 60 * 1000);
+    if (fresh.length) hits.set(key, fresh);
+    else hits.delete(key);
+  }
+  try {
+    const iso = new Date(now).toISOString();
+    db.prepare("DELETE FROM admin_sessions WHERE expires_at < ?").run(iso);
+    db.prepare("DELETE FROM customer_sessions WHERE expires_at < ?").run(iso);
+  } catch (_) {}
+}, 15 * 60 * 1000).unref();
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(String(password), salt, 64).toString("hex");
+  return `${salt}:${derived}`;
+}
+
+function verifyPassword(password, stored) {
+  const parts = String(stored || "").split(":");
+  if (parts.length !== 2) return false;
+  const [salt, hex] = parts;
+  const derived = crypto.scryptSync(String(password), salt, 64);
+  const expected = Buffer.from(hex, "hex");
+  if (derived.length !== expected.length) return false;
+  return crypto.timingSafeEqual(derived, expected);
+}
+
+function sessionCookie(value, maxAge, name = "sh_admin_session") {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `sh_admin_session=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure}`;
+  return `${name}=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure}`;
 }
 
 function parseCutoff(str) {
@@ -152,6 +192,34 @@ db.exec(`
 
   CREATE TABLE IF NOT EXISTS admin_sessions (
     token TEXT PRIMARY KEY,
+    admin_id INTEGER DEFAULT 0,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS admin_users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    email TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'Owner',
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS customers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    full_name TEXT NOT NULL,
+    email TEXT UNIQUE NOT NULL,
+    phone TEXT NOT NULL,
+    area TEXT NOT NULL,
+    address TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS customer_sessions (
+    token TEXT PRIMARY KEY,
+    customer_id INTEGER NOT NULL,
     created_at TEXT NOT NULL,
     expires_at TEXT NOT NULL
   );
@@ -181,6 +249,9 @@ function getStoredConfig() {
 
 // Ensure initial config is seeded on startup
 getStoredConfig();
+try {
+  db.exec("ALTER TABLE admin_sessions ADD COLUMN admin_id INTEGER DEFAULT 0;");
+} catch (_) {}
 
 function parseCookies(req) {
   const header = req.headers.cookie || "";
@@ -195,17 +266,53 @@ function parseCookies(req) {
   return out;
 }
 
-function isAdminAuthenticated(req) {
+function getAuthenticatedAdmin(req) {
   const cookies = parseCookies(req);
   const token = cookies.sh_admin_session;
-  if (!token) return false;
-  const row = db.prepare("SELECT expires_at FROM admin_sessions WHERE token = ?").get(token);
-  if (!row) return false;
+  if (!token) return null;
+  const row = db.prepare("SELECT admin_id, expires_at FROM admin_sessions WHERE token = ?").get(token);
+  if (!row) return null;
   if (new Date(row.expires_at).getTime() < Date.now()) {
     db.prepare("DELETE FROM admin_sessions WHERE token = ?").run(token);
-    return false;
+    return null;
   }
-  return true;
+  if (row.admin_id && row.admin_id > 0) {
+    const user = db.prepare("SELECT id, name, email, role FROM admin_users WHERE id = ?").get(row.admin_id);
+    if (!user) return null;
+    return user;
+  }
+  return { id: 0, name: "Owner", email: "", role: "Owner" };
+}
+
+function isAdminAuthenticated(req) {
+  return Boolean(getAuthenticatedAdmin(req));
+}
+
+function getAuthenticatedCustomer(req) {
+  const cookies = parseCookies(req);
+  const token = cookies.sh_customer_session;
+  if (!token) return null;
+  const row = db
+    .prepare(
+      `SELECT c.id, c.full_name, c.email, c.phone, c.area, c.address, s.expires_at
+       FROM customer_sessions s
+       JOIN customers c ON c.id = s.customer_id
+       WHERE s.token = ?`
+    )
+    .get(token);
+  if (!row) return null;
+  if (new Date(row.expires_at).getTime() < Date.now()) {
+    db.prepare("DELETE FROM customer_sessions WHERE token = ?").run(token);
+    return null;
+  }
+  return {
+    id: row.id,
+    fullName: row.full_name,
+    email: row.email,
+    phone: row.phone,
+    area: row.area,
+    address: row.address
+  };
 }
 
 function readJsonBody(req) {
@@ -230,6 +337,7 @@ function readJsonBody(req) {
 
 function sendJson(res, status, data, extraHeaders = {}) {
   res.writeHead(status, {
+    ...SECURITY_HEADERS,
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
     ...extraHeaders
@@ -264,7 +372,7 @@ function serveStaticFile(reqPath, res) {
     }
     const ext = path.extname(fullPath).toLowerCase();
     const mime = MIME_TYPES[ext] || "application/octet-stream";
-    res.writeHead(200, { "Content-Type": mime });
+    res.writeHead(200, { ...SECURITY_HEADERS, "Content-Type": mime });
     fs.createReadStream(fullPath).pipe(res);
   });
 }
@@ -279,8 +387,12 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, getStoredConfig());
     }
 
-    // Public: Create pre-order
+    // Public: Create pre-order (requires signed-in customer)
     if (req.method === "POST" && pathname === "/api/orders") {
+      const customer = getAuthenticatedCustomer(req);
+      if (!customer) {
+        return sendJson(res, 401, { error: "Please sign in or register first to place an order." });
+      }
       if (tooMany(`order:${clientIp(req)}`, 10, 60 * 60 * 1000)) {
         return sendJson(res, 429, { error: "Too many orders. Please try again later." });
       }
@@ -304,6 +416,9 @@ const server = http.createServer(async (req, res) => {
       );
       if (flavours.length !== cfg.ordering.slicesPerBox || flavours.some((f) => !f)) {
         return sendJson(res, 400, { error: "Invalid slices." });
+      }
+      if (!cfg.ordering.allowDuplicateFlavours && new Set(flavours.map((f) => f.id)).size !== flavours.length) {
+        return sendJson(res, 400, { error: "Duplicate flavours are not allowed." });
       }
       const areaObj = cfg.deliveryAreas.find((a) => a.name === area);
       if (!areaObj) return sendJson(res, 400, { error: "Unknown delivery area." });
@@ -375,9 +490,198 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 201, { ok: true, id: info.lastInsertRowid, orderCode, total });
     }
 
+    // Customer Auth: Current session
+    if (req.method === "GET" && pathname === "/api/customers/me") {
+      const customer = getAuthenticatedCustomer(req);
+      return sendJson(res, 200, customer ? { authenticated: true, customer } : { authenticated: false });
+    }
+
+    // Customer Auth: Register
+    if (req.method === "POST" && pathname === "/api/customers/register") {
+      if (tooMany(`register:${clientIp(req)}`, 10, 60 * 60 * 1000)) {
+        return sendJson(res, 429, { error: "Too many registrations. Please try again later." });
+      }
+      const body = await readJsonBody(req);
+      const cut = (v, n) => String(v || "").trim().slice(0, n);
+      const fullName = cut(body.fullName, 80);
+      const email = cut(body.email, 120).toLowerCase();
+      const phone = cut(body.phone, 20);
+      const area = cut(body.area, 60);
+      const address = cut(body.address, 300);
+      const password = String(body.password || "");
+
+      if (fullName.length < 2) return sendJson(res, 400, { error: "Please enter your full name." });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return sendJson(res, 400, { error: "Please enter a valid email address." });
+      if (!isValidSriLankanPhone(phone)) return sendJson(res, 400, { error: "Please enter a valid Sri Lankan phone number." });
+      const cfg = getStoredConfig();
+      const areaObj = cfg.deliveryAreas.find((a) => a.name === area);
+      if (!areaObj) return sendJson(res, 400, { error: "Please select a valid Kalutara delivery area." });
+      if (address.length < 5) return sendJson(res, 400, { error: "Please enter your delivery address." });
+      if (password.length < 6) return sendJson(res, 400, { error: "Password must be at least 6 characters." });
+
+      const existing = db.prepare("SELECT id FROM customers WHERE email = ?").get(email);
+      if (existing) {
+        return sendJson(res, 409, { error: "An account with this email already exists. Please sign in." });
+      }
+
+      const now = new Date();
+      const info = db
+        .prepare(
+          `INSERT INTO customers (full_name, email, phone, area, address, password_hash, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run(fullName, email, phone, areaObj.name, address, hashPassword(password), now.toISOString());
+
+      const token = crypto.randomBytes(24).toString("hex");
+      const expires = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
+      db.prepare("INSERT INTO customer_sessions (token, customer_id, created_at, expires_at) VALUES (?, ?, ?, ?)").run(
+        token,
+        info.lastInsertRowid,
+        now.toISOString(),
+        expires.toISOString()
+      );
+
+      return sendJson(
+        res,
+        201,
+        {
+          ok: true,
+          customer: { id: info.lastInsertRowid, fullName, email, phone, area: areaObj.name, address }
+        },
+        { "Set-Cookie": sessionCookie(token, 14 * 24 * 60 * 60, "sh_customer_session") }
+      );
+    }
+
+    // Customer Auth: Login
+    if (req.method === "POST" && pathname === "/api/customers/login") {
+      if (tooMany(`custlogin:${clientIp(req)}`, 8, 15 * 60 * 1000)) {
+        return sendJson(res, 429, { error: "Too many login attempts. Try again later." });
+      }
+      const body = await readJsonBody(req);
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+      const row = db
+        .prepare("SELECT id, full_name, email, phone, area, address, password_hash FROM customers WHERE email = ?")
+        .get(email);
+
+      if (!row || !verifyPassword(password, row.password_hash)) {
+        return sendJson(res, 401, { error: "Invalid email or password." });
+      }
+
+      const token = crypto.randomBytes(24).toString("hex");
+      const now = new Date();
+      const expires = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
+      db.prepare("INSERT INTO customer_sessions (token, customer_id, created_at, expires_at) VALUES (?, ?, ?, ?)").run(
+        token,
+        row.id,
+        now.toISOString(),
+        expires.toISOString()
+      );
+
+      return sendJson(
+        res,
+        200,
+        {
+          ok: true,
+          customer: {
+            id: row.id,
+            fullName: row.full_name,
+            email: row.email,
+            phone: row.phone,
+            area: row.area,
+            address: row.address
+          }
+        },
+        { "Set-Cookie": sessionCookie(token, 14 * 24 * 60 * 60, "sh_customer_session") }
+      );
+    }
+
+    // Customer Auth: Logout
+    if (req.method === "POST" && pathname === "/api/customers/logout") {
+      const cookies = parseCookies(req);
+      if (cookies.sh_customer_session) {
+        db.prepare("DELETE FROM customer_sessions WHERE token = ?").run(cookies.sh_customer_session);
+      }
+      return sendJson(
+        res,
+        200,
+        { ok: true },
+        { "Set-Cookie": sessionCookie("", 0, "sh_customer_session") }
+      );
+    }
+
+    // Admin Protected: List registered customers
+    if (req.method === "GET" && pathname === "/api/admin/customers") {
+      if (!isAdminAuthenticated(req)) {
+        return sendJson(res, 401, { error: "Unauthorized" });
+      }
+      const customers = db
+        .prepare("SELECT id, full_name, email, phone, area, address, created_at FROM customers ORDER BY id DESC")
+        .all();
+      return sendJson(res, 200, { customers });
+    }
+
     // Admin Auth: Check session
     if (req.method === "GET" && pathname === "/api/admin/me") {
-      return sendJson(res, 200, { authenticated: isAdminAuthenticated(req) });
+      const admin = getAuthenticatedAdmin(req);
+      const countRow = db.prepare("SELECT COUNT(*) AS cnt FROM admin_users").get();
+      const needsSetup = countRow.cnt === 0 && !ADMIN_PASSWORD;
+      return sendJson(res, 200, {
+        authenticated: Boolean(admin),
+        needsSetup,
+        admin: admin || null
+      });
+    }
+
+    // Admin Auth: Create Admin Account (allowed for first-time setup or by signed-in admin)
+    if (req.method === "POST" && pathname === "/api/admin/register") {
+      const countRow = db.prepare("SELECT COUNT(*) AS cnt FROM admin_users").get();
+      const authedAdmin = getAuthenticatedAdmin(req);
+      if (countRow.cnt > 0 && !authedAdmin) {
+        return sendJson(res, 403, { error: "Admin account already exists. Please sign in first." });
+      }
+      if (tooMany(`adminreg:${clientIp(req)}`, 5, 15 * 60 * 1000)) {
+        return sendJson(res, 429, { error: "Too many attempts. Try again later." });
+      }
+      const body = await readJsonBody(req);
+      const name = String(body.name || "").trim().slice(0, 80);
+      const email = String(body.email || "").trim().toLowerCase().slice(0, 120);
+      const password = String(body.password || "");
+      const role = String(body.role || "Owner").trim().slice(0, 40) || "Owner";
+
+      if (name.length < 2) return sendJson(res, 400, { error: "Please enter the admin name." });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return sendJson(res, 400, { error: "Please enter a valid email address." });
+      if (password.length < 10) return sendJson(res, 400, { error: "Admin password must be at least 10 characters." });
+
+      const existing = db.prepare("SELECT id FROM admin_users WHERE email = ?").get(email);
+      if (existing) {
+        return sendJson(res, 409, { error: "An admin account with this email already exists." });
+      }
+
+      const now = new Date();
+      const info = db
+        .prepare("INSERT INTO admin_users (name, email, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)")
+        .run(name, email, hashPassword(password), role, now.toISOString());
+
+      // If first-time setup, auto sign in
+      if (!authedAdmin) {
+        const token = crypto.randomBytes(24).toString("hex");
+        const expires = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+        db.prepare("INSERT INTO admin_sessions (token, admin_id, created_at, expires_at) VALUES (?, ?, ?, ?)").run(
+          token,
+          info.lastInsertRowid,
+          now.toISOString(),
+          expires.toISOString()
+        );
+        return sendJson(
+          res,
+          201,
+          { ok: true, admin: { id: info.lastInsertRowid, name, email, role } },
+          { "Set-Cookie": sessionCookie(token, 7 * 24 * 60 * 60) }
+        );
+      }
+
+      return sendJson(res, 201, { ok: true, admin: { id: info.lastInsertRowid, name, email, role } });
     }
 
     // Admin Auth: Login
@@ -386,14 +690,32 @@ const server = http.createServer(async (req, res) => {
       if (tooMany(`login:${clientIp(req)}`, 5, 15 * 60 * 1000)) {
         return sendJson(res, 429, { error: "Too many login attempts. Try again later." });
       }
-      if (!passwordMatches(body.password || "")) {
-        return sendJson(res, 401, { error: "Invalid admin password." });
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+      let adminId = 0;
+      let valid = false;
+
+      if (email) {
+        const row = db.prepare("SELECT id, password_hash FROM admin_users WHERE email = ?").get(email);
+        if (row && verifyPassword(password, row.password_hash)) {
+          valid = true;
+          adminId = row.id;
+        }
+      }
+      if (!valid && passwordMatches(password)) {
+        valid = true;
+        adminId = 0;
+      }
+
+      if (!valid) {
+        return sendJson(res, 401, { error: "Invalid admin email or password." });
       }
       const token = crypto.randomBytes(24).toString("hex");
       const now = new Date();
       const expires = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-      db.prepare("INSERT INTO admin_sessions (token, created_at, expires_at) VALUES (?, ?, ?)").run(
+      db.prepare("INSERT INTO admin_sessions (token, admin_id, created_at, expires_at) VALUES (?, ?, ?, ?)").run(
         token,
+        adminId,
         now.toISOString(),
         expires.toISOString()
       );
@@ -405,6 +727,28 @@ const server = http.createServer(async (req, res) => {
           "Set-Cookie": sessionCookie(token, 7 * 24 * 60 * 60)
         }
       );
+    }
+
+    // Admin Protected: List / Delete admin users
+    if (req.method === "GET" && pathname === "/api/admin/users") {
+      if (!isAdminAuthenticated(req)) {
+        return sendJson(res, 401, { error: "Unauthorized" });
+      }
+      const users = db.prepare("SELECT id, name, email, role, created_at FROM admin_users ORDER BY id ASC").all();
+      return sendJson(res, 200, { users });
+    }
+
+    const adminUserMatch = pathname.match(/^\/api\/admin\/users\/(\d+)$/);
+    if (adminUserMatch && req.method === "DELETE") {
+      const current = getAuthenticatedAdmin(req);
+      if (!current) return sendJson(res, 401, { error: "Unauthorized" });
+      const targetId = Number(adminUserMatch[1]);
+      if (current.id === targetId) {
+        return sendJson(res, 400, { error: "You cannot delete your own active account." });
+      }
+      db.prepare("DELETE FROM admin_users WHERE id = ?").run(targetId);
+      db.prepare("DELETE FROM admin_sessions WHERE admin_id = ?").run(targetId);
+      return sendJson(res, 200, { ok: true });
     }
 
     // Admin Auth: Logout
@@ -489,6 +833,8 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Slice Haven server running at http://localhost:${PORT}`);
-  console.log(`Admin Panel: http://localhost:${PORT}/admin.html`);
+  console.log(`Slice Haven Common Server running at http://localhost:${PORT}`);
+  console.log(`- Customer Website & Accounts : http://localhost:${PORT}/account.html`);
+  console.log(`- Admin Panel & Accounts      : http://localhost:${PORT}/admin.html`);
+  console.log(`- Shared SQLite Database      : ${DB_PATH}`);
 });

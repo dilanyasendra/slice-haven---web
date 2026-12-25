@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Account — Sign In &amp; Register | Slice Haven</title>
+  <meta name="description" content="Sign in or create your Slice Haven customer account to save your Kalutara delivery details for faster 4-slice cake box pre-orders.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Slice Haven">
+  <meta property="og:locale" content="en_LK">
+  <meta property="og:title" content="Customer Account — Sign In &amp; Register | Slice Haven">
+  <meta property="og:description" content="Sign in or create your Slice Haven customer account to save your Kalutara delivery details for faster 4-slice cake box pre-orders.">
+  <meta property="og:image" content="assets/images/hero-box.jpg">
+  <meta property="og:image:alt" content="Slice Haven handcrafted 4-slice cake box in Kalutara">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Customer Account — Sign In &amp; Register | Slice Haven">
+  <meta name="twitter:description" content="Sign in or create your Slice Haven customer account to save your Kalutara delivery details for faster 4-slice cake box pre-orders.">
+  <meta name="twitter:image" content="assets/images/hero-box.jpg">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="account">
+  <header id="site-header"></header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <span class="eyebrow">Customer Account</span>
+        <h1>Sign In or Register</h1>
+        <p>Save your delivery details once so your 4-slice cake box pre-orders fill in automatically.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container" style="max-width: 560px;">
+        <div id="customer-auth-card" class="card">
+          <div class="filter-tabs" style="margin-bottom: 18px;">
+            <button type="button" class="filter-tab is-active" data-auth-tab="login">Sign In</button>
+            <button type="button" class="filter-tab" data-auth-tab="register">Register</button>
+          </div>
+
+          <div id="customer-auth-error" class="info-card mb-2" style="display:none; border-color:#B93748; color:#8A2230; background:#FDF2F3;"></div>
+
+          <form id="customer-login-form" style="display:grid; gap:14px;">
+            <label class="form-field">
+              <span>Email Address</span>
+              <input type="email" id="cust-login-email" class="admin-input" placeholder="you@example.com" required>
+            </label>
+            <label class="form-field">
+              <span>Password</span>
+              <input type="password" id="cust-login-password" class="admin-input" placeholder="Enter your password" required>
+            </label>
+            <button type="submit" class="btn btn-primary">Sign In</button>
+          </form>
+
+          <form id="customer-register-form" style="display:none; gap:14px;">
+            <label class="form-field">
+              <span>Full Name</span>
+              <input type="text" id="cust-reg-name" class="admin-input" placeholder="e.g. Nethmi Perera" required>
+            </label>
+            <label class="form-field">
+              <span>Email Address</span>
+              <input type="email" id="cust-reg-email" class="admin-input" placeholder="you@example.com" required>
+            </label>
+            <label class="form-field">
+              <span>WhatsApp / Phone Number</span>
+              <input type="tel" id="cust-reg-phone" class="admin-input" placeholder="077 123 4567" required>
+            </label>
+            <label class="form-field">
+              <span>Kalutara Delivery Area</span>
+              <select id="cust-reg-area" class="admin-input" required></select>
+            </label>
+            <label class="form-field">
+              <span>Delivery Street Address</span>
+              <textarea id="cust-reg-address" rows="2" class="admin-input" placeholder="House no, street, town" required></textarea>
+            </label>
+            <label class="form-field">
+              <span>Password (min 6 characters)</span>
+              <input type="password" id="cust-reg-password" class="admin-input" minlength="6" placeholder="Create a password" required>
+            </label>
+            <button type="submit" class="btn btn-primary">Create Account</button>
+          </form>
+        </div>
+
+        <div id="customer-profile-card" class="card" style="display:none;">
+          <span class="eyebrow">Signed In</span>
+          <h2 id="cust-prof-name" style="margin-top:8px; margin-bottom:4px;">Welcome</h2>
+          <p id="cust-prof-email" class="text-muted" style="margin-bottom:18px;"></p>
+
+          <div class="sh-pm-specs" style="margin-bottom:18px;">
+            <div class="sh-pm-spec">
+              <span>Phone / WhatsApp</span>
+              <strong id="cust-prof-phone"></strong>
+            </div>
+            <div class="sh-pm-spec">
+              <span>Delivery Area</span>
+              <strong id="cust-prof-area"></strong>
+            </div>
+            <div class="sh-pm-spec sh-pm-spec--full">
+              <span>Saved Address</span>
+              <strong id="cust-prof-address"></strong>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:10px;">
+            <a href="build-box.html" class="btn btn-primary">Build Your 4-Slice Box &rarr;</a>
+            <button type="button" id="customer-logout-btn" class="btn btn-outline">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/account.js"></script>
+</body>
+</html>

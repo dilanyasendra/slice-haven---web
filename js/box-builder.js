@@ -22,13 +22,14 @@
     let lastWhatsappUrl = "";
     let lastOrderText = "";
 
+    const cust = window.SLICE_HAVEN_CUSTOMER || null;
     const state = {
       deliveryDate: "",
       timeSlot: CFG.ordering.timeSlots[0].id,
-      customerName: "",
-      phone: "",
-      area: "",
-      address: "",
+      customerName: cust ? cust.fullName : "",
+      phone: cust ? cust.phone : "",
+      area: cust ? cust.area : "",
+      address: cust ? cust.address : "",
       landmark: "",
       paymentMethod: CFG.ordering.paymentMethods[0].id,
       note: ""
@@ -466,12 +467,25 @@
             <div class="summary-row summary-row--total"><span>Estimated Total</span><span>${App.formatLKR(total)}</span></div>
           </div>
 
-          <div class="step-actions" style="flex-wrap:wrap;">
-            <button type="button" class="btn btn-secondary" id="prev-step-btn">&larr; Edit Details</button>
-            <button type="button" class="btn btn-whatsapp btn-lg" id="send-whatsapp-btn">
-              Send Order via WhatsApp &rarr;
-            </button>
-          </div>
+          ${
+            !window.SLICE_HAVEN_CUSTOMER
+              ? `<div class="card mt-2" style="background:#FFF8EC; border-color:var(--gold); text-align:center;">
+                  <h3 style="margin-bottom:6px;">Sign In Required to Place Order</h3>
+                  <p class="text-muted" style="font-size:0.92rem; margin-bottom:14px;">
+                    Please sign in or create an account first. Your 4 selected slices and delivery details are saved!
+                  </p>
+                  <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:10px;">
+                    <button type="button" class="btn btn-secondary" id="prev-step-btn">&larr; Edit Details</button>
+                    <a href="account.html?next=build-box.html" class="btn btn-primary btn-lg">Sign In / Register to Order &rarr;</a>
+                  </div>
+                </div>`
+              : `<div class="step-actions" style="flex-wrap:wrap;">
+                  <button type="button" class="btn btn-secondary" id="prev-step-btn">&larr; Edit Details</button>
+                  <button type="button" class="btn btn-whatsapp btn-lg" id="send-whatsapp-btn">
+                    Send Order via WhatsApp &rarr;
+                  </button>
+                </div>`
+          }
         </div>
       `;
     }
@@ -712,6 +726,11 @@
       const sendBtn = document.getElementById("send-whatsapp-btn");
       if (sendBtn) {
         sendBtn.addEventListener("click", () => {
+          if (!window.SLICE_HAVEN_CUSTOMER) {
+            App.showToast("Please sign in first to place your order.");
+            window.location.href = "account.html?next=build-box.html";
+            return;
+          }
           const msg = buildWhatsappMessage(summary);
           const url = App.getWhatsappUrl(msg);
           lastOrderText = msg;

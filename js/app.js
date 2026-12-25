@@ -150,6 +150,7 @@
       { id: "about", href: "about.html", label: "About" },
       { id: "contact", href: "contact.html", label: "Contact" }
     ];
+    const accountLabel = window.SLICE_HAVEN_CUSTOMER ? "My Account" : "Sign In";
 
     headerHost.className = "site-header";
     headerHost.innerHTML = `
@@ -172,6 +173,13 @@
         </nav>
 
         <div class="nav-actions">
+          <a href="account.html" class="btn nav-signin ${active === "account" ? "is-active" : ""}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <span>${accountLabel}</span>
+          </a>
           <a href="build-box.html" class="btn btn-primary nav-cta">
             Build Your Box
             <span class="nav-cta-count" data-box-count>0/4</span>
@@ -198,6 +206,7 @@
           <a href="faq.html" class="nav-link ${active === "faq" ? "is-active" : ""}">FAQ</a>
         </div>
         <div class="nav-mobile-actions">
+          <a href="account.html" class="btn nav-signin">${accountLabel}</a>
           <a href="build-box.html" class="btn btn-primary">Build Your Box (<span data-box-count>0/4</span>)</a>
           <a href="${getWhatsappUrl("Hi Slice Haven! I'd like to ask about a cake slice box.")}" target="_blank" rel="noopener" class="btn btn-whatsapp">Chat on WhatsApp</a>
         </div>
@@ -931,7 +940,16 @@
   }
 
   async function syncRemoteConfig() {
-    if (window.location.protocol === "file:") return;
+    if (window.location.protocol === "file:") {
+      try {
+        const probe = await fetch("http://localhost:3000/api/config", { mode: "no-cors" });
+        if (probe) {
+          const page = window.location.pathname.split("/").pop() || "index.html";
+          window.location.href = `http://localhost:3000/${page}${window.location.search}${window.location.hash}`;
+        }
+      } catch (_) {}
+      return;
+    }
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 1500);
@@ -941,6 +959,11 @@
       const remote = await res.json();
       if (remote && remote.business && Array.isArray(remote.flavours)) {
         Object.assign(window.SLICE_HAVEN_CONFIG, remote);
+      }
+      const custRes = await fetch("/api/customers/me", { cache: "no-store" });
+      if (custRes.ok) {
+        const custData = await custRes.json();
+        window.SLICE_HAVEN_CUSTOMER = custData.authenticated ? custData.customer : null;
       }
     } catch (_) {}
   }
@@ -956,6 +979,10 @@
     bindGlobalAddButtons();
     bindProductDetailCards();
     updateBoxBadges();
+    window.addEventListener("slicehaven:customerchange", () => {
+      renderHeader();
+      updateBoxBadges();
+    });
     window.addEventListener("slicehaven:pageload", () => {
       const m = document.getElementById("sh-product-modal");
       if (m) m.classList.remove("is-open");
@@ -966,5 +993,6 @@
     initScrollReveal();
     initInteractiveEffects();
     initPjaxNavigation();
+    window.dispatchEvent(new CustomEvent("slicehaven:pageload"));
   });
 })();

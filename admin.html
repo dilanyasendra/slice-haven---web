@@ -23,16 +23,44 @@
 
     <section class="section">
       <div class="container">
-        <div id="admin-login-view" class="card" style="max-width:440px; margin:0 auto; display:none;">
-          <h2 style="margin-bottom:8px;">Owner Sign In</h2>
-          <p class="text-muted" style="font-size:0.92rem;">Enter your Slice Haven admin password to manage orders and menu data.</p>
-          <form id="admin-login-form" class="mt-2" style="display:grid; gap:12px;">
-            <label style="display:grid; gap:6px; font-size:0.86rem; font-weight:600;">
+        <div id="admin-login-view" class="card" style="max-width:460px; margin:0 auto; display:none;">
+          <div class="filter-tabs" id="admin-auth-tabs" style="margin-bottom:16px;">
+            <button type="button" class="filter-tab is-active" data-admin-auth-tab="login">Admin Sign In</button>
+            <button type="button" class="filter-tab" data-admin-auth-tab="register" id="admin-setup-tab">Create Admin Account</button>
+          </div>
+
+          <div id="admin-login-error" class="info-card mb-2" style="display:none; border-color:#B93748; color:#8A2230; background:#FDF2F3;"></div>
+
+          <form id="admin-login-form" style="display:grid; gap:12px;">
+            <h2 style="margin-bottom:2px;">Owner Sign In</h2>
+            <p class="text-muted" style="font-size:0.9rem; margin:0;">Sign in with your admin email and password to manage orders, customers, and menu data.</p>
+            <label class="form-field">
+              <span>Admin Email</span>
+              <input type="email" id="admin-email-input" class="admin-input" placeholder="admin@slicehaven.lk">
+            </label>
+            <label class="form-field">
               <span>Admin Password</span>
               <input type="password" id="admin-password-input" class="admin-input" placeholder="Enter password" required>
             </label>
-            <div id="admin-login-error" class="text-muted" style="color:#B93748; font-size:0.86rem; display:none;"></div>
             <button type="submit" class="btn btn-primary">Sign In</button>
+          </form>
+
+          <form id="admin-register-form" style="display:none; gap:12px;">
+            <h2 style="margin-bottom:2px;">Create Admin Account</h2>
+            <p class="text-muted" style="font-size:0.9rem; margin:0;">Set up your owner account to manage all Slice Haven orders, menu items, and settings.</p>
+            <label class="form-field">
+              <span>Full Name</span>
+              <input type="text" id="admin-reg-name" class="admin-input" placeholder="e.g. Owner Name" required>
+            </label>
+            <label class="form-field">
+              <span>Admin Email</span>
+              <input type="email" id="admin-reg-email" class="admin-input" placeholder="owner@slicehaven.lk" required>
+            </label>
+            <label class="form-field">
+              <span>Password (min 10 characters)</span>
+              <input type="password" id="admin-reg-password" class="admin-input" minlength="10" placeholder="Create a strong password" required>
+            </label>
+            <button type="submit" class="btn btn-primary">Create Admin Account</button>
           </form>
         </div>
 
@@ -41,10 +69,12 @@
             <div class="admin-tabs" role="tablist" aria-label="Admin sections">
               <button type="button" class="filter-tab is-active" data-admin-tab="dashboard">Dashboard</button>
               <button type="button" class="filter-tab" data-admin-tab="orders">Orders</button>
+              <button type="button" class="filter-tab" data-admin-tab="customers">Customers</button>
               <button type="button" class="filter-tab" data-admin-tab="flavours">Flavours</button>
               <button type="button" class="filter-tab" data-admin-tab="delivery">Delivery &amp; Rules</button>
               <button type="button" class="filter-tab" data-admin-tab="content">Reviews &amp; FAQs</button>
               <button type="button" class="filter-tab" data-admin-tab="business">Business Info</button>
+              <button type="button" class="filter-tab" data-admin-tab="admins">Admin Accounts</button>
             </div>
             <div class="admin-actions">
               <button type="button" class="btn btn-outline btn-sm" id="admin-reset-btn">Reset</button>

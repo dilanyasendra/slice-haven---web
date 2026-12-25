@@ -24,12 +24,18 @@
     if (!root || !loginView) return;
 
     const loginForm = document.getElementById("admin-login-form");
+    const regForm = document.getElementById("admin-register-form");
+    const authTabs = document.getElementById("admin-auth-tabs");
+    const setupTab = document.getElementById("admin-setup-tab");
+    const emailInput = document.getElementById("admin-email-input");
     const passwordInput = document.getElementById("admin-password-input");
     const loginErr = document.getElementById("admin-login-error");
     const logoutBtn = document.getElementById("admin-logout-btn");
 
     let backendAvailable = false;
     let isAuthenticated = false;
+    let needsSetup = false;
+    let currentAdmin = null;
 
     if (window.location.protocol !== "file:") {
       try {
@@ -38,6 +44,8 @@
           backendAvailable = true;
           const data = await res.json();
           isAuthenticated = Boolean(data.authenticated);
+          needsSetup = Boolean(data.needsSetup);
+          currentAdmin = data.admin || null;
         }
       } catch (_) {}
     }
@@ -46,6 +54,24 @@
       loginView.style.display = "block";
       root.style.display = "none";
 
+      function showAuthTab(tab) {
+        loginErr.style.display = "none";
+        authTabs?.querySelectorAll("[data-admin-auth-tab]").forEach((b) => {
+          b.classList.toggle("is-active", b.getAttribute("data-admin-auth-tab") === tab);
+        });
+        if (loginForm) loginForm.style.display = tab === "login" ? "grid" : "none";
+        if (regForm) regForm.style.display = tab === "register" ? "grid" : "none";
+      }
+
+      if (setupTab) {
+        setupTab.style.display = needsSetup ? "inline-flex" : "none";
+      }
+      showAuthTab(needsSetup ? "register" : "login");
+
+      authTabs?.querySelectorAll("[data-admin-auth-tab]").forEach((b) => {
+        b.onclick = () => showAuthTab(b.getAttribute("data-admin-auth-tab"));
+      });
+
       loginForm.onsubmit = async (e) => {
         e.preventDefault();
         loginErr.style.display = "none";
@@ -53,10 +79,14 @@
           const res = await fetch("/api/admin/login", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ password: passwordInput.value })
+            body: JSON.stringify({
+              email: emailInput ? emailInput.value.trim() : "",
+              password: passwordInput.value
+            })
           });
+          const data = await res.json().catch(() => ({}));
           if (!res.ok) {
-            loginErr.textContent = "Incorrect password. Please try again.";
+            loginErr.textContent = data.error || "Incorrect email or password.";
             loginErr.style.display = "block";
             return;
           }
@@ -67,6 +97,35 @@
           loginErr.style.display = "block";
         }
       };
+
+      if (regForm) {
+        regForm.onsubmit = async (e) => {
+          e.preventDefault();
+          loginErr.style.display = "none";
+          try {
+            const res = await fetch("/api/admin/register", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                name: document.getElementById("admin-reg-name").value.trim(),
+                email: document.getElementById("admin-reg-email").value.trim(),
+                password: document.getElementById("admin-reg-password").value
+              })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              loginErr.textContent = data.error || "Could not create admin account.";
+              loginErr.style.display = "block";
+              return;
+            }
+            if (App) App.showToast("Admin account created!");
+            await initAdmin();
+          } catch {
+            loginErr.textContent = "Unable to reach server.";
+            loginErr.style.display = "block";
+          }
+        };
+      }
       return;
     }
 
@@ -85,6 +144,18 @@
     const saveBtn = document.getElementById("admin-save-btn");
     const exportBtn = document.getElementById("admin-export-btn");
     const resetBtn = document.getElementById("admin-reset-btn");
+
+    if (backendAvailable) {
+      try {
+        const cfgRes = await fetch("/api/config", { cache: "no-store" });
+        if (cfgRes.ok) {
+          const remoteCfg = await cfgRes.json();
+          if (remoteCfg && remoteCfg.business && Array.isArray(remoteCfg.flavours)) {
+            Object.assign(window.SLICE_HAVEN_CONFIG, remoteCfg);
+          }
+        }
+      } catch (_) {}
+    }
 
     let draft = cloneConfig(window.SLICE_HAVEN_CONFIG);
     let activeTab = "dashboard";
@@ -384,6 +455,56 @@ window.SLICE_HAVEN_CONFIG = ${json};
           }
         });
       });
+    }
+
+    async function renderCustomers() {
+      if (!backendAvailable) {
+        bodyHost.innerHTML = `
+          <div class="card">
+            <h3>Backend Server Required</h3>
+            <p class="text-muted">Run <code>node server.js</code> to view registered customers stored in SQLite.</p>
+          </div>
+        `;
+        return;
+      }
+      try {
+        const res = await fetch("/api/admin/customers", { cache: "no-store" });
+        const data = res.ok ? await res.json() : { customers: [] };
+        const customers = data.customers || [];
+        bodyHost.innerHTML = `
+          <div class="card mb-2">
+            <div class="admin-item-head" style="margin-bottom:0;">
+              <h3 style="margin:0;">Registered Customers (${customers.length})</h3>
+              <button type="button" class="btn btn-outline btn-sm" id="admin-refresh-customers">Refresh</button>
+            </div>
+          </div>
+          <div class="admin-list">
+            ${
+              customers.length
+                ? customers
+                    .map(
+                      (c) => `
+                  <article class="card admin-item-card">
+                    <div class="admin-item-head" style="margin-bottom:6px;">
+                      <div>
+                        <strong>${escapeHtml(c.full_name)}</strong>
+                        <div class="text-muted" style="font-size:0.86rem;">${escapeHtml(c.email)} &bull; ${escapeHtml(c.phone)}</div>
+                      </div>
+                      <span class="badge badge--popular">${escapeHtml(c.area)}</span>
+                    </div>
+                    <p class="text-muted" style="margin:0; font-size:0.88rem;"><strong>Address:</strong> ${escapeHtml(c.address)}</p>
+                  </article>
+                `
+                    )
+                    .join("")
+                : `<div class="card"><p class="text-muted" style="margin:0;">No registered customers yet.</p></div>`
+            }
+          </div>
+        `;
+        document.getElementById("admin-refresh-customers")?.addEventListener("click", () => renderCustomers());
+      } catch {
+        bodyHost.innerHTML = `<div class="card"><p class="text-muted">Failed to load customers.</p></div>`;
+      }
     }
 
     function renderFlavours() {
@@ -817,13 +938,124 @@ window.SLICE_HAVEN_CONFIG = ${json};
       });
     }
 
+    async function renderAdmins() {
+      if (!backendAvailable) {
+        bodyHost.innerHTML = `
+          <div class="card">
+            <h3>Backend Server Required</h3>
+            <p class="text-muted">Run <code>node server.js</code> to manage admin accounts.</p>
+          </div>
+        `;
+        return;
+      }
+
+      let users = [];
+      try {
+        const res = await fetch("/api/admin/users", { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          users = data.users || [];
+        }
+      } catch (_) {}
+
+      bodyHost.innerHTML = `
+        <div class="card mb-2">
+          <h3>Create New Admin Account</h3>
+          <p class="text-muted" style="font-size:0.9rem;">Add an owner or manager account with full access to orders, customers, and menu settings.</p>
+          <form id="admin-add-user-form" class="admin-form-grid mt-2">
+            <label>
+              <span>Full Name</span>
+              <input type="text" id="new-admin-name" class="admin-input" placeholder="e.g. Baker Manager" required>
+            </label>
+            <label>
+              <span>Email Address</span>
+              <input type="email" id="new-admin-email" class="admin-input" placeholder="manager@slicehaven.lk" required>
+            </label>
+            <label>
+              <span>Role</span>
+              <input type="text" id="new-admin-role" class="admin-input" value="Manager" required>
+            </label>
+            <label>
+              <span>Password (min 10 characters)</span>
+              <input type="password" id="new-admin-password" class="admin-input" minlength="10" placeholder="Strong password" required>
+            </label>
+            <div class="admin-span-2">
+              <button type="submit" class="btn btn-primary btn-sm">+ Create Admin Account</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Active Admin Accounts (${users.length})</h3>
+          <div class="admin-list mt-2">
+            ${
+              users.length
+                ? users
+                    .map(
+                      (u) => `
+                  <div class="admin-subcard" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                    <div>
+                      <strong>${escapeHtml(u.name)}</strong> <span class="badge badge--popular">${escapeHtml(u.role)}</span>
+                      <div class="text-muted" style="font-size:0.85rem;">${escapeHtml(u.email)}</div>
+                    </div>
+                    ${
+                      currentAdmin && currentAdmin.id === u.id
+                        ? `<span class="text-muted" style="font-size:0.84rem; font-weight:600;">Signed in now</span>`
+                        : `<button type="button" class="btn btn-outline btn-sm" data-delete-admin="${u.id}">Remove</button>`
+                    }
+                  </div>
+                `
+                    )
+                    .join("")
+                : `<p class="text-muted" style="margin:0;">No database admin accounts yet. Create one above.</p>`
+            }
+          </div>
+        </div>
+      `;
+
+      document.getElementById("admin-add-user-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const res = await fetch("/api/admin/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: document.getElementById("new-admin-name").value.trim(),
+            email: document.getElementById("new-admin-email").value.trim(),
+            role: document.getElementById("new-admin-role").value.trim(),
+            password: document.getElementById("new-admin-password").value
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (App) App.showToast(data.error || "Could not create admin.");
+          return;
+        }
+        if (App) App.showToast("New admin account created!");
+        renderAdmins();
+      });
+
+      bodyHost.querySelectorAll("[data-delete-admin]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = btn.getAttribute("data-delete-admin");
+          if (!confirm("Remove this admin account?")) return;
+          const res = await fetch(`/api/admin/users/${id}`, { method: "DELETE" });
+          if (res.ok) {
+            if (App) App.showToast("Admin account removed.");
+            renderAdmins();
+          }
+        });
+      });
+    }
+
     function renderActiveTab() {
       if (activeTab === "dashboard") renderDashboard();
       else if (activeTab === "orders") renderOrders();
+      else if (activeTab === "customers") renderCustomers();
       else if (activeTab === "flavours") renderFlavours();
       else if (activeTab === "delivery") renderDelivery();
       else if (activeTab === "content") renderContent();
       else if (activeTab === "business") renderBusiness();
+      else if (activeTab === "admins") renderAdmins();
     }
 
     function switchTab(tab) {

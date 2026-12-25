@@ -408,6 +408,26 @@ ul, ol {
   font-size: 0.9rem;
 }
 
+.nav-signin {
+  padding: 10px 16px;
+  min-height: 42px;
+  font-size: 0.88rem;
+  background: linear-gradient(135deg, #231B12 0%, #3B2D1D 100%);
+  color: #FCF9F2;
+  border-color: var(--gold);
+  box-shadow: 0 6px 16px rgba(35, 27, 18, 0.16);
+  white-space: nowrap;
+}
+
+.nav-signin:hover,
+.nav-signin.is-active {
+  background: linear-gradient(135deg, #322619 0%, #4A3824 100%);
+  border-color: #E7C66E;
+  color: #FFFFFF;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(200, 155, 60, 0.3);
+}
+
 .nav-cta-count {
   display: inline-flex;
   align-items: center;
@@ -1672,6 +1692,9 @@ ul, ol {
 }
 
 @media (max-width: 520px) {
+  .nav-actions .nav-signin {
+    display: none;
+  }
   .brand {
     font-size: 1.15rem;
     gap: 8px;
@@ -2406,6 +2429,15 @@ ul, ol {
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 8px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink-muted);
 }
 
 /* Mobile header fix: keep the hamburger button always on-screen */
