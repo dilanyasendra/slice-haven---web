@@ -129,7 +129,7 @@
       return [
         `*NEW PRE-ORDER — ${CFG.business.name.toUpperCase()}*`,
         ``,
-        `*Selected 4-Slice Box:*`,
+        `*Selected ${summary.max}-Slice Box:*`,
         sliceLines,
         ``,
         `*Delivery Schedule:*`,
@@ -238,11 +238,23 @@
               <strong style="color:var(--accent-berry);">${summary.count} of ${summary.max} slices selected</strong>
             </div>
 
+            <div class="box-size-switcher" role="group" aria-label="Choose box size">
+              ${App.getAllowedBoxSizes()
+                .map(
+                  (sz) => `
+                <button type="button" class="filter-tab ${summary.max === sz ? "is-active" : ""}" data-builder-boxsize="${sz}">
+                  ${sz}-Slice Box
+                </button>
+              `
+                )
+                .join("")}
+            </div>
+
             <div class="progress-track" aria-hidden="true">
               <div class="progress-fill" style="width:${pct}%"></div>
             </div>
 
-            <div class="box-slots-grid">
+            <div class="box-slots-grid ${summary.max === 6 ? "box-slots-grid--6" : ""}">
               ${renderSlotsHtml(summary)}
             </div>
 
@@ -446,7 +458,7 @@
           </div>
 
           <div class="card" style="background:var(--bg-cream); margin-bottom:16px;">
-            <h3 style="font-size:1.1rem;">Your 4-Slice Box</h3>
+            <h3 style="font-size:1.1rem;">Your ${summary.max}-Slice Box</h3>
             <ul style="display:grid; gap:6px; margin-bottom:0;">
               ${summary.items.map((item, idx) => `<li><strong>Slot ${idx + 1}:</strong> ${item.name} (${App.formatLKR(item.price)})</li>`).join("")}
             </ul>
@@ -462,7 +474,7 @@
           </div>
 
           <div class="card" style="background:var(--bg-blush); border-color:var(--accent-pink-soft);">
-            <div class="summary-row"><span>4-Slice Box Subtotal</span><span>${App.formatLKR(summary.subtotal)}</span></div>
+            <div class="summary-row"><span>${summary.max}-Slice Box Subtotal</span><span>${App.formatLKR(summary.subtotal)}</span></div>
             <div class="summary-row"><span>Delivery Fee (${state.area})</span><span>${App.formatLKR(fee)}</span></div>
             <div class="summary-row summary-row--total"><span>Estimated Total</span><span>${App.formatLKR(total)}</span></div>
           </div>
@@ -617,6 +629,13 @@
             }
           }
           currentStep = target;
+          render();
+        });
+      });
+
+      root.querySelectorAll("[data-builder-boxsize]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          App.setBoxSize(Number(btn.getAttribute("data-builder-boxsize")));
           render();
         });
       });

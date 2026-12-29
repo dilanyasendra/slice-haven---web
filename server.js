@@ -236,7 +236,15 @@ function loadSeedConfigFromFile() {
 function getStoredConfig() {
   const row = db.prepare("SELECT value FROM site_config WHERE key = 'main'").get();
   if (row) {
-    return JSON.parse(row.value);
+    const parsed = JSON.parse(row.value);
+    if (parsed.ordering && !Array.isArray(parsed.ordering.boxSizes)) {
+      parsed.ordering.boxSizes = [4, 6];
+      parsed.ordering.boxOptions = [
+        { size: 4, label: "4-Slice Box", note: "Classic box — ideal for 2–4 people or gifting" },
+        { size: 6, label: "6-Slice Box", note: "Celebration box — extra slices for family & parties" }
+      ];
+    }
+    return parsed;
   }
   const seed = loadSeedConfigFromFile();
   const now = new Date().toISOString();
@@ -414,8 +422,11 @@ const server = http.createServer(async (req, res) => {
       const flavours = (Array.isArray(slices) ? slices : []).map((s) =>
         cfg.flavours.find((f) => f.id === s.id)
       );
-      if (flavours.length !== cfg.ordering.slicesPerBox || flavours.some((f) => !f)) {
-        return sendJson(res, 400, { error: "Invalid slices." });
+      const allowedSizes = Array.isArray(cfg.ordering.boxSizes) && cfg.ordering.boxSizes.length
+        ? cfg.ordering.boxSizes.map(Number)
+        : [Number(cfg.ordering.slicesPerBox) || 4];
+      if (!allowedSizes.includes(flavours.length) || flavours.some((f) => !f)) {
+        return sendJson(res, 400, { error: `Invalid slices. Allowed box sizes: ${allowedSizes.join(" or ")} slices.` });
       }
       if (!cfg.ordering.allowDuplicateFlavours && new Set(flavours.map((f) => f.id)).size !== flavours.length) {
         return sendJson(res, 400, { error: "Duplicate flavours are not allowed." });

@@ -8,8 +8,8 @@
 window.SLICE_HAVEN_CONFIG = {
   business: {
     name: "Slice Haven",
-    tagline: "Pick 4 slices. Taste the joy.",
-    subTagline: "Handcrafted 4-slice cake boxes baked fresh to order and delivered across Kalutara.",
+    tagline: "Pick 4 or 6 slices. Taste the joy.",
+    subTagline: "Handcrafted 4-slice and 6-slice cake boxes baked fresh to order and delivered across Kalutara.",
     // TODO(owner): replace with real value — 94 followed by 9 digits, no '+' or spaces
     whatsappNumber: "94770000000",
     // TODO(owner): replace with real value
@@ -25,6 +25,11 @@ window.SLICE_HAVEN_CONFIG = {
 
   ordering: {
     slicesPerBox: 4,
+    boxSizes: [4, 6],
+    boxOptions: [
+      { size: 4, label: "4-Slice Box", note: "Classic box — ideal for 2–4 people or gifting" },
+      { size: 6, label: "6-Slice Box", note: "Celebration box — extra slices for family & parties" }
+    ],
     allowDuplicateFlavours: true, // Set to false if customers must pick 4 different flavours
     minNoticeDays: 2, // Minimum days ahead for pre-orders
     cutoffTime: "6:00 PM", // Daily order cut-off time
@@ -434,8 +439,8 @@ window.SLICE_HAVEN_CONFIG = {
       answer: "We bake every box fresh to order, so please place your pre-order at least 2 days in advance before our 6:00 PM daily cut-off. For weekend boxes or larger group orders, 3–4 days ahead is recommended."
     },
     {
-      question: "Can I choose all 4 slices as different flavours?",
-      answer: "Yes! That is the whole joy of Slice Haven. Pick 4 completely different flavours, or double up on your favourites—you are in full control of all 4 slots in your box."
+      question: "Can I choose every slice as a different flavour?",
+      answer: "Yes! That is the whole joy of Slice Haven. Pick 4 or 6 completely different flavours, or double up on your favourites—you are in full control of every slot in your box."
     },
     {
       question: "Do you have eggless options?",
@@ -466,6 +471,10 @@ window.SLICE_HAVEN_CONFIG = {
     if (!raw) return;
     const saved = JSON.parse(raw);
     if (saved && typeof saved === "object" && saved.business && Array.isArray(saved.flavours)) {
+      if (saved.ordering && !Array.isArray(saved.ordering.boxSizes)) {
+        saved.ordering.boxSizes = window.SLICE_HAVEN_CONFIG.ordering.boxSizes;
+        saved.ordering.boxOptions = window.SLICE_HAVEN_CONFIG.ordering.boxOptions;
+      }
       window.SLICE_HAVEN_CONFIG = saved;
     }
   } catch (_) {}

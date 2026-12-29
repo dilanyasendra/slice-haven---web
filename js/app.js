@@ -3,7 +3,40 @@
  */
 (function () {
   const STORAGE_KEY = "sliceHavenBoxV1";
+  const BOX_SIZE_KEY = "sliceHavenBoxSizeV1";
   const CFG = window.SLICE_HAVEN_CONFIG;
+
+  function getAllowedBoxSizes() {
+    const sizes = Array.isArray(CFG.ordering.boxSizes) && CFG.ordering.boxSizes.length
+      ? CFG.ordering.boxSizes.map(Number).filter((n) => n > 0)
+      : [4, 6];
+    return sizes.length ? sizes : [4, 6];
+  }
+
+  function getBoxSize() {
+    const allowed = getAllowedBoxSizes();
+    try {
+      const saved = Number(localStorage.getItem(BOX_SIZE_KEY));
+      if (allowed.includes(saved)) return saved;
+    } catch (_) {}
+    const def = Number(CFG.ordering.slicesPerBox) || 4;
+    return allowed.includes(def) ? def : allowed[0];
+  }
+
+  function setBoxSize(size) {
+    const allowed = getAllowedBoxSizes();
+    const target = allowed.includes(Number(size)) ? Number(size) : allowed[0];
+    localStorage.setItem(BOX_SIZE_KEY, String(target));
+    const current = getBox();
+    if (current.length > target) {
+      saveBox(current.slice(0, target));
+      showToast(`Box updated to ${target} slices.`);
+    } else {
+      updateBoxBadges();
+      window.dispatchEvent(new CustomEvent("slicehaven:boxchange", { detail: { box: current, boxSize: target } }));
+    }
+    return target;
+  }
 
   function formatLKR(amount) {
     return `LKR ${Number(amount || 0).toLocaleString("en-LK")}`;
@@ -20,27 +53,29 @@
   }
 
   function getBox() {
+    const max = getBoxSize();
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return [];
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
-      return parsed.filter((id) => Boolean(getFlavourById(id))).slice(0, CFG.ordering.slicesPerBox);
+      return parsed.filter((id) => Boolean(getFlavourById(id))).slice(0, max);
     } catch {
       return [];
     }
   }
 
   function saveBox(ids) {
-    const clean = (ids || []).slice(0, CFG.ordering.slicesPerBox);
+    const max = getBoxSize();
+    const clean = (ids || []).slice(0, max);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
     updateBoxBadges();
-    window.dispatchEvent(new CustomEvent("slicehaven:boxchange", { detail: { box: clean } }));
+    window.dispatchEvent(new CustomEvent("slicehaven:boxchange", { detail: { box: clean, boxSize: max } }));
   }
 
   function addSlice(flavourId) {
     const box = getBox();
-    const max = CFG.ordering.slicesPerBox;
+    const max = getBoxSize();
     if (box.length >= max) {
       showToast(`Your box already has ${max} slices! Remove one in Build Your Box.`);
       return { ok: false, reason: "full" };
@@ -70,14 +105,15 @@
 
   function getBoxSummary() {
     const box = getBox();
+    const max = getBoxSize();
     const items = box.map((id) => getFlavourById(id)).filter(Boolean);
     const subtotal = items.reduce((sum, item) => sum + item.price, 0);
     return {
       ids: box,
       items,
       count: items.length,
-      max: CFG.ordering.slicesPerBox,
-      isComplete: items.length === CFG.ordering.slicesPerBox,
+      max,
+      isComplete: items.length === max,
       subtotal
     };
   }
@@ -101,7 +137,7 @@
   function updateBoxBadges() {
     const { count, max } = getBoxSummary();
     document.querySelectorAll("[data-box-count]").forEach((el) => {
-      el.textContent = count > 0 ? `${count}/${max}` : "0/4";
+      el.textContent = `${count}/${max}`;
     });
     const miniBar = document.getElementById("sh-mini-box-bar");
     if (miniBar) {
@@ -182,7 +218,6 @@
           </a>
           <a href="build-box.html" class="btn btn-primary nav-cta">
             Build Your Box
-            <span class="nav-cta-count" data-box-count>0/4</span>
           </a>
           <button type="button" class="menu-toggle" id="sh-menu-toggle" aria-expanded="false" aria-label="Open menu">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
@@ -207,7 +242,7 @@
         </div>
         <div class="nav-mobile-actions">
           <a href="account.html" class="btn nav-signin">${accountLabel}</a>
-          <a href="build-box.html" class="btn btn-primary">Build Your Box (<span data-box-count>0/4</span>)</a>
+          <a href="build-box.html" class="btn btn-primary">Build Your Box</a>
           <a href="${getWhatsappUrl("Hi Slice Haven! I'd like to ask about a cake slice box.")}" target="_blank" rel="noopener" class="btn btn-whatsapp">Chat on WhatsApp</a>
         </div>
       </div>
@@ -621,6 +656,97 @@
     });
   }
 
+  function openBoxSizeModal(targetHref = "build-box.html") {
+    let modal = document.getElementById("sh-boxsize-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "sh-boxsize-modal";
+      modal.className = "sh-product-modal";
+      modal.setAttribute("role", "dialog");
+      modal.setAttribute("aria-modal", "true");
+      modal.setAttribute("aria-labelledby", "sh-bs-title");
+      document.body.appendChild(modal);
+
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal || e.target.closest("[data-close-bs]")) {
+          modal.classList.remove("is-open");
+          document.body.style.overflow = "";
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && modal.classList.contains("is-open")) {
+          modal.classList.remove("is-open");
+          document.body.style.overflow = "";
+        }
+      });
+    }
+
+    const activeSize = getBoxSize();
+    const options = Array.isArray(CFG.ordering.boxOptions) && CFG.ordering.boxOptions.length
+      ? CFG.ordering.boxOptions
+      : getAllowedBoxSizes().map((size) => ({
+          size,
+          label: `${size}-Slice Box`,
+          note: size === 6 ? "Extra slices for family & parties" : "Classic box for sharing or gifting"
+        }));
+
+    modal.innerHTML = `
+      <div class="sh-pm-card sh-bs-card">
+        <button type="button" class="sh-pm-close" data-close-bs aria-label="Close box size picker">&times;</button>
+        <div style="padding: 28px 24px 24px;">
+          <span class="eyebrow">Choose Box Size</span>
+          <h2 id="sh-bs-title" style="margin: 10px 0 6px;">How many slices would you like?</h2>
+          <p class="text-muted" style="margin-bottom: 18px; font-size: 0.94rem;">
+            Pick your cake box size to start choosing your flavours.
+          </p>
+          <div class="sh-bs-grid">
+            ${options
+              .map(
+                (opt) => `
+              <button type="button" class="sh-bs-option ${activeSize === opt.size ? "is-active" : ""}" data-choose-box-size="${opt.size}">
+                <span class="sh-bs-count">${opt.size}</span>
+                <strong>${opt.label}</strong>
+                <span>${opt.note}</span>
+              </button>
+            `
+              )
+              .join("")}
+          </div>
+        </div>
+      </div>
+    `;
+
+    modal.querySelectorAll("[data-choose-box-size]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const chosen = Number(btn.getAttribute("data-choose-box-size"));
+        setBoxSize(chosen);
+        modal.classList.remove("is-open");
+        document.body.style.overflow = "";
+        const mobileNav = document.getElementById("sh-mobile-nav");
+        if (mobileNav) mobileNav.classList.remove("is-open");
+        if (document.body.dataset.page === "build-box") {
+          window.dispatchEvent(new CustomEvent("slicehaven:pageload"));
+        } else {
+          window.location.href = targetHref;
+        }
+      });
+    });
+
+    modal.classList.add("is-open");
+    document.body.style.overflow = "hidden";
+  }
+
+  function bindTopBoxButtons() {
+    document.addEventListener("click", (e) => {
+      const topBtn = e.target.closest(".nav-cta, .nav-mobile-actions a[href='build-box.html']");
+      if (!topBtn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      openBoxSizeModal(topBtn.getAttribute("href") || "build-box.html");
+    }, true);
+  }
+
   function bindGlobalAddButtons() {
     document.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-add-slice]");
@@ -634,6 +760,9 @@
     formatLKR,
     getWhatsappUrl,
     getFlavourById,
+    getAllowedBoxSizes,
+    getBoxSize,
+    setBoxSize,
     getBox,
     saveBox,
     addSlice,
@@ -643,6 +772,7 @@
     showToast,
     renderFlavourCard,
     openProductModal,
+    openBoxSizeModal,
     updateBoxBadges
   };
 
@@ -977,6 +1107,7 @@
     renderFloatingControls();
     hydrateConfigBindings();
     bindGlobalAddButtons();
+    bindTopBoxButtons();
     bindProductDetailCards();
     updateBoxBadges();
     window.addEventListener("slicehaven:customerchange", () => {
@@ -986,6 +1117,8 @@
     window.addEventListener("slicehaven:pageload", () => {
       const m = document.getElementById("sh-product-modal");
       if (m) m.classList.remove("is-open");
+      const bs = document.getElementById("sh-boxsize-modal");
+      if (bs) bs.classList.remove("is-open");
       document.body.style.overflow = "";
     });
     initScrollProgress();

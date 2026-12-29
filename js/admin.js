@@ -385,6 +385,7 @@ window.SLICE_HAVEN_CONFIG = ${json};
                     <div class="admin-item-head">
                       <div>
                         <strong style="font-size:1.05rem;">${escapeHtml(o.order_code)} &mdash; ${escapeHtml(o.customer_name)}</strong>
+                        <span class="badge badge--popular" style="margin-left:6px;">${(o.slices || []).length}-Slice Box</span>
                         <div class="text-muted" style="font-size:0.86rem;">
                           ${escapeHtml(o.phone)} &bull; ${escapeHtml(o.area)} &bull; ${escapeHtml(o.delivery_date)} (${escapeHtml(o.time_slot)})
                         </div>
