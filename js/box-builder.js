@@ -183,16 +183,13 @@
         return `
           <div class="builder-panel text-center" style="padding: 40px 24px;">
             <div class="step-icon" style="background:var(--accent-sage-soft); color:var(--accent-sage); margin: 0 auto 16px; width:64px; height:64px; font-size:1.8rem;">&#10003;</div>
-            <h2>Thanks! Your Pre-Order Is Ready to Confirm</h2>
+            <h2>Demo Order Complete!</h2>
             <p class="text-muted" style="max-width: 52ch; margin: 0 auto 24px;">
-              We've opened WhatsApp with your 4-slice box details. Once you tap Send in WhatsApp, our team in Kalutara will confirm your order shortly!
+              <strong>Demo only, no order is sent.</strong> Your cake box summary is ready below for preview.
             </p>
             <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin-bottom:24px;">
-              <a href="${lastWhatsappUrl}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-lg">
-                Open WhatsApp Again
-              </a>
               <button type="button" class="btn btn-secondary" id="copy-order-btn">
-                Copy Order Message
+                Copy Order Summary
               </button>
             </div>
             <details style="text-align:left; max-width:520px; margin:0 auto 24px; background:var(--bg-cream); padding:14px 16px; border-radius:12px; border:1px solid var(--border-warm);">
@@ -450,11 +447,11 @@
 
       return `
         <div class="builder-panel">
-          <h2>Step 4: Review &amp; Send Your Pre-Order</h2>
-          <p class="text-muted">Check everything below, then tap the green button to send your pre-order message directly to our WhatsApp.</p>
+          <h2>Step 4: Review &amp; Place Demo Order</h2>
+          <p class="text-muted">Check everything below, then click <strong>Place Demo Order</strong> to preview the completed order.</p>
 
           <div class="alert-box alert-box--info">
-            <strong>Pre-order note:</strong> Sending on WhatsApp does not charge you immediately. Our baker will confirm availability and finalise your order on WhatsApp.
+            <strong>Demo only, no order is sent:</strong> This is a GitHub Pages demo. Clicking Place Demo Order shows a confirmation preview without charging you or sending any real order.
           </div>
 
           <div class="card" style="background:var(--bg-cream); margin-bottom:16px;">
@@ -479,25 +476,12 @@
             <div class="summary-row summary-row--total"><span>Estimated Total</span><span>${App.formatLKR(total)}</span></div>
           </div>
 
-          ${
-            !window.SLICE_HAVEN_CUSTOMER
-              ? `<div class="card mt-2" style="background:#FFF8EC; border-color:var(--gold); text-align:center;">
-                  <h3 style="margin-bottom:6px;">Sign In Required to Place Order</h3>
-                  <p class="text-muted" style="font-size:0.92rem; margin-bottom:14px;">
-                    Please sign in or create an account first. Your 4 selected slices and delivery details are saved!
-                  </p>
-                  <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:10px;">
-                    <button type="button" class="btn btn-secondary" id="prev-step-btn">&larr; Edit Details</button>
-                    <a href="account.html?next=build-box.html" class="btn btn-primary btn-lg">Sign In / Register to Order &rarr;</a>
-                  </div>
-                </div>`
-              : `<div class="step-actions" style="flex-wrap:wrap;">
-                  <button type="button" class="btn btn-secondary" id="prev-step-btn">&larr; Edit Details</button>
-                  <button type="button" class="btn btn-whatsapp btn-lg" id="send-whatsapp-btn">
-                    Send Order via WhatsApp &rarr;
-                  </button>
-                </div>`
-          }
+          <div class="step-actions" style="flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary" id="prev-step-btn">&larr; Edit Details</button>
+            <button type="button" class="btn btn-primary btn-lg" id="send-whatsapp-btn">
+              Place Demo Order &rarr;
+            </button>
+          </div>
         </div>
       `;
     }
@@ -745,49 +729,11 @@
       const sendBtn = document.getElementById("send-whatsapp-btn");
       if (sendBtn) {
         sendBtn.addEventListener("click", () => {
-          if (!window.SLICE_HAVEN_CUSTOMER) {
-            App.showToast("Please sign in first to place your order.");
-            window.location.href = "account.html?next=build-box.html";
-            return;
-          }
           const msg = buildWhatsappMessage(summary);
-          const url = App.getWhatsappUrl(msg);
           lastOrderText = msg;
-          lastWhatsappUrl = url;
-
-          if (window.location.protocol !== "file:") {
-            const areaObj = getSelectedAreaObj();
-            const slotObj = getSelectedTimeSlotObj();
-            const paymentObj = getSelectedPaymentObj();
-            const deliveryFee = areaObj ? areaObj.fee : 0;
-            fetch("/api/orders", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                customerName: state.customerName,
-                phone: state.phone,
-                area: state.area,
-                address: state.address,
-                deliveryDate: state.deliveryDate,
-                timeSlot: slotObj ? `${slotObj.label} (${slotObj.window})` : state.timeSlot,
-                paymentMethod: paymentObj ? paymentObj.label : state.paymentMethod,
-                notes: state.note,
-                landmark: state.landmark,
-                slices: summary.items.map((item) => ({
-                  id: item.id,
-                  name: item.name,
-                  price: item.price
-                })),
-                subtotal: summary.subtotal,
-                deliveryFee,
-                total: summary.subtotal + deliveryFee
-              })
-            }).catch((e) => console.warn("Order not saved to server:", e));
-          }
-
-          window.open(url, "_blank", "noopener");
           orderSubmitted = true;
           App.clearBox();
+          App.showToast("Demo only — no real order was sent.");
           render();
           window.scrollTo({ top: 0, behavior: "smooth" });
         });

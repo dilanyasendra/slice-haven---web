@@ -209,13 +209,6 @@
         </nav>
 
         <div class="nav-actions">
-          <a href="account.html" class="btn nav-signin ${active === "account" ? "is-active" : ""}">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
-            </svg>
-            <span>${accountLabel}</span>
-          </a>
           <a href="build-box.html" class="btn btn-primary nav-cta">
             Build Your Box
           </a>
@@ -241,9 +234,7 @@
           <a href="faq.html" class="nav-link ${active === "faq" ? "is-active" : ""}">FAQ</a>
         </div>
         <div class="nav-mobile-actions">
-          <a href="account.html" class="btn nav-signin">${accountLabel}</a>
           <a href="build-box.html" class="btn btn-primary">Build Your Box</a>
-          <a href="${getWhatsappUrl("Hi Slice Haven! I'd like to ask about a cake slice box.")}" target="_blank" rel="noopener" class="btn btn-whatsapp">Chat on WhatsApp</a>
         </div>
       </div>
     `;
@@ -274,8 +265,8 @@
               ${CFG.business.subTagline}
             </p>
             <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:16px;">
-              <a href="${getWhatsappUrl("Hi Slice Haven! I have a question about pre-ordering a cake box.")}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm">
-                WhatsApp Us
+              <a href="build-box.html" class="btn btn-primary btn-sm">
+                Build Your Box
               </a>
               <a href="${CFG.business.facebookUrl}" target="_blank" rel="noopener" class="btn btn-facebook btn-sm">
                 Facebook
@@ -312,7 +303,6 @@
               <li>Area: ${CFG.business.location}</li>
               <li>Hours: ${CFG.business.orderHours}</li>
               <li>Notice: ${CFG.ordering.minNoticeDays} days pre-order</li>
-              <li>Phone: ${CFG.business.displayPhone}</li>
               <li>Email: ${CFG.business.email}</li>
             </ul>
           </div>
@@ -320,7 +310,7 @@
 
         <div class="footer-bottom">
           <span>&copy; ${new Date().getFullYear()} ${CFG.business.name}. Freshly baked in Kalutara.</span>
-          <span>Pre-orders confirmed via WhatsApp</span>
+          <span>Demo website &mdash; no real orders placed</span>
         </div>
       </div>
     `;
@@ -336,18 +326,6 @@
         <a href="build-box.html" class="btn btn-primary btn-sm">Go to Box Builder &rarr;</a>
       `;
       document.body.appendChild(mini);
-    }
-
-    if (!document.getElementById("sh-wa-float")) {
-      const wa = document.createElement("a");
-      wa.id = "sh-wa-float";
-      wa.className = "wa-float";
-      wa.href = getWhatsappUrl("Hi Slice Haven! I'd like to ask about cake slice boxes.");
-      wa.target = "_blank";
-      wa.rel = "noopener";
-      wa.setAttribute("aria-label", "Message Slice Haven on WhatsApp");
-      wa.innerHTML = whatsappIconSvg();
-      document.body.appendChild(wa);
     }
 
     initRelaxingMusic();
@@ -475,11 +453,17 @@
       if (ctx.state === "suspended") {
         ctx.resume().catch(() => {});
       }
+      if (!ctx._shStateBound) {
+        ctx._shStateBound = true;
+        ctx.addEventListener("statechange", () => {
+          updateUi(isPlaying && ctx.state === "running");
+        });
+      }
       isPlaying = true;
       try { localStorage.setItem(MUSIC_KEY, "on"); } catch (_) {}
       masterGain.gain.cancelScheduledValues(ctx.currentTime);
       masterGain.gain.setTargetAtTime(0.16, ctx.currentTime, 0.5);
-      updateUi(true);
+      updateUi(ctx.state === "running");
       if (!timerId) scheduleTick();
     }
 
@@ -498,7 +482,7 @@
     }
 
     btn.addEventListener("click", () => {
-      if (isPlaying) {
+      if (isPlaying && ctx && ctx.state === "running") {
         stopMusic();
       } else {
         startMusic();
@@ -507,19 +491,20 @@
 
     let savedMusic = null;
     try { savedMusic = localStorage.getItem(MUSIC_KEY); } catch (_) {}
-    if (savedMusic === "on") {
+    if (savedMusic !== "off") {
       startMusic();
+      const unlockEvents = ["pointerdown", "touchstart", "touchend", "mousedown", "keydown", "click"];
       const resumeIfSuspended = () => {
         if (isPlaying && ctx && ctx.state === "suspended") {
-          ctx.resume().catch(() => {});
+          ctx.resume().then(() => {
+            updateUi(isPlaying && ctx.state === "running");
+          }).catch(() => {});
         }
-        document.removeEventListener("pointerdown", resumeIfSuspended);
-        document.removeEventListener("keydown", resumeIfSuspended);
-        document.removeEventListener("touchstart", resumeIfSuspended);
+        if (ctx && ctx.state === "running") {
+          unlockEvents.forEach((ev) => document.removeEventListener(ev, resumeIfSuspended, true));
+        }
       };
-      document.addEventListener("pointerdown", resumeIfSuspended, { once: true });
-      document.addEventListener("keydown", resumeIfSuspended, { once: true });
-      document.addEventListener("touchstart", resumeIfSuspended, { once: true });
+      unlockEvents.forEach((ev) => document.addEventListener(ev, resumeIfSuspended, { capture: true, passive: true }));
     }
   }
 
@@ -1070,32 +1055,8 @@
   }
 
   async function syncRemoteConfig() {
-    if (window.location.protocol === "file:") {
-      try {
-        const probe = await fetch("http://localhost:3000/api/config", { mode: "no-cors" });
-        if (probe) {
-          const page = window.location.pathname.split("/").pop() || "index.html";
-          window.location.href = `http://localhost:3000/${page}${window.location.search}${window.location.hash}`;
-        }
-      } catch (_) {}
-      return;
-    }
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 1500);
-      const res = await fetch("/api/config", { signal: controller.signal, cache: "no-store" });
-      clearTimeout(timer);
-      if (!res.ok) return;
-      const remote = await res.json();
-      if (remote && remote.business && Array.isArray(remote.flavours)) {
-        Object.assign(window.SLICE_HAVEN_CONFIG, remote);
-      }
-      const custRes = await fetch("/api/customers/me", { cache: "no-store" });
-      if (custRes.ok) {
-        const custData = await custRes.json();
-        window.SLICE_HAVEN_CUSTOMER = custData.authenticated ? custData.customer : null;
-      }
-    } catch (_) {}
+    // Static GitHub Pages demo: use local js/config.js directly without API calls
+    return;
   }
 
   document.addEventListener("DOMContentLoaded", async () => {

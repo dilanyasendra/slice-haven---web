@@ -10,10 +10,8 @@ window.SLICE_HAVEN_CONFIG = {
     name: "Slice Haven",
     tagline: "Pick 4 or 6 slices. Taste the joy.",
     subTagline: "Handcrafted 4-slice and 6-slice cake boxes baked fresh to order and delivered across Kalutara.",
-    // TODO(owner): replace with real value — 94 followed by 9 digits, no '+' or spaces
-    whatsappNumber: "94770000000",
-    // TODO(owner): replace with real value
-    displayPhone: "+94 77 000 0000",
+    whatsappNumber: "",
+    displayPhone: "",
     // TODO(owner): replace with real value
     facebookUrl: "https://www.facebook.com/slicehavenkalutara",
     // TODO(owner): replace with real value
@@ -82,7 +80,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: ["Popular"],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/cakes n/1_red_velvet.png",
+      image: "assets/cakes/1_red_velvet.webp",
       swatch: "#B93748",
       popular: true,
       chartOrder: 1
@@ -97,7 +95,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: ["Popular"],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/cakes n/2_chocolate_velvet.png",
+      image: "assets/cakes/2_chocolate_velvet.webp",
       swatch: "#5A3327",
       popular: true,
       chartOrder: 2
@@ -112,7 +110,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: [],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/cakes n/3_black_velvet.png",
+      image: "assets/cakes/3_black_velvet.webp",
       swatch: "#2D211E",
       popular: false,
       chartOrder: 3
@@ -127,7 +125,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: [],
       allergens: ["Dairy", "Eggs", "Gluten", "Tree Nuts"],
-      image: "assets/cakes n/4_white_velvet.png",
+      image: "assets/cakes/4_white_velvet.webp",
       swatch: "#F3E6D8",
       popular: false,
       chartOrder: 4
@@ -142,7 +140,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: [],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/cakes n/5_blue_velvet.png",
+      image: "assets/cakes/5_blue_velvet.webp",
       swatch: "#4F7CAC",
       popular: false,
       chartOrder: 5
@@ -157,7 +155,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: [],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/cakes n/6_green_velvet.png",
+      image: "assets/cakes/6_green_velvet.webp",
       swatch: "#639A67",
       popular: false,
       chartOrder: 6
@@ -174,7 +172,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: [],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/cakes n/1_vanilla_sponge.png",
+      image: "assets/cakes/1_vanilla_sponge.webp",
       swatch: "#F4D58D",
       popular: false,
       chartOrder: 7
@@ -189,7 +187,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: [],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/cakes n/6_coffee_sponge.png",
+      image: "assets/cakes/6_coffee_sponge.webp",
       swatch: "#8B5E3C",
       popular: false,
       chartOrder: 8
@@ -206,7 +204,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: ["Popular"],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/cakes n/3_strawberry_cream.png",
+      image: "assets/cakes/3_strawberry_cream.webp",
       swatch: "#E87A88",
       popular: true,
       chartOrder: 9
@@ -221,7 +219,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: [],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/cakes n/6_mango_cream.png",
+      image: "assets/cakes/6_mango_cream.webp",
       swatch: "#F2A65A",
       popular: false,
       chartOrder: 10
@@ -238,7 +236,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: ["Popular"],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/cakes n/1_vanilla_cake.png",
+      image: "assets/cakes/1_vanilla_cake.webp",
       swatch: "#F6C97E",
       popular: true,
       chartOrder: 11
@@ -253,7 +251,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: ["Popular"],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/cakes n/2_chocolate_cake.png",
+      image: "assets/cakes/2_chocolate_cake.webp",
       swatch: "#4A2C2A",
       popular: true,
       chartOrder: 12
@@ -268,7 +266,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: ["Popular"],
       allergens: ["Dairy", "Eggs", "Gluten", "Tree Nuts"],
-      image: "assets/cakes n/3_banana_cake.png",
+      image: "assets/cakes/3_banana_cake.webp",
       swatch: "#C68B59",
       popular: true,
       chartOrder: 13
@@ -283,7 +281,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: [],
       allergens: ["Dairy", "Eggs", "Gluten", "Tree Nuts"],
-      image: "assets/cakes n/4_carrot_cake.png",
+      image: "assets/cakes/4_carrot_cake.webp",
       swatch: "#D97B43",
       popular: false,
       chartOrder: 14
@@ -298,7 +296,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: [],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/cakes n/5_lemon_cake.png",
+      image: "assets/cakes/5_lemon_cake.webp",
       swatch: "#E8D263",
       popular: false,
       chartOrder: 15
@@ -313,7 +311,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: [],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/cakes n/6_marble_cake.png",
+      image: "assets/cakes/6_marble_cake.webp",
       swatch: "#A47551",
       popular: false,
       chartOrder: 16
@@ -330,7 +328,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: ["Eggless"],
       allergens: ["Dairy", "Gluten"],
-      image: "assets/cakes n/1_chocolate_moist.png",
+      image: "assets/cakes/1_chocolate_moist.webp",
       swatch: "#3E2723",
       popular: false,
       chartOrder: 17
@@ -345,7 +343,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: ["Eggless"],
       allergens: ["Dairy", "Gluten"],
-      image: "assets/cakes n/1_vanilla_cream.png",
+      image: "assets/cakes/1_vanilla_cream.webp",
       swatch: "#DF8593",
       popular: false,
       chartOrder: 18
@@ -362,7 +360,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: [],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/images/swiss-rolls.jpg",
+      image: "assets/images/swiss-rolls.webp",
       swatch: "#D86C70",
       popular: false,
       chartOrder: 19
@@ -377,7 +375,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Standard",
       tags: [],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/images/swiss-rolls.jpg",
+      image: "assets/images/swiss-rolls.webp",
       swatch: "#6B4235",
       popular: false,
       chartOrder: 20
@@ -394,7 +392,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Premium",
       tags: ["Premium", "Popular"],
       allergens: ["Dairy", "Eggs", "Gluten"],
-      image: "assets/cakes n/4_coffee_cream.png",
+      image: "assets/cakes/4_coffee_cream.webp",
       swatch: "#B87333",
       popular: false,
       chartOrder: null
@@ -409,7 +407,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Premium",
       tags: ["Premium"],
       allergens: ["Dairy", "Eggs", "Gluten", "Tree Nuts"],
-      image: "assets/cakes n/2_chocolate_cream.png",
+      image: "assets/cakes/2_chocolate_cream.webp",
       swatch: "#7C4D3A",
       popular: false,
       chartOrder: null
@@ -424,7 +422,7 @@ window.SLICE_HAVEN_CONFIG = {
       tier: "Premium",
       tags: ["Premium"],
       allergens: ["Dairy", "Eggs", "Gluten", "Tree Nuts"],
-      image: "assets/cakes n/5_matcha_sponge.png",
+      image: "assets/cakes/5_matcha_sponge.webp",
       swatch: "#8DAA6D",
       popular: false,
       chartOrder: null
@@ -465,17 +463,6 @@ window.SLICE_HAVEN_CONFIG = {
   ]
 };
 
-(function applyAdminPreviewConfig() {
-  try {
-    const raw = localStorage.getItem("sliceHavenAdminConfigV1");
-    if (!raw) return;
-    const saved = JSON.parse(raw);
-    if (saved && typeof saved === "object" && saved.business && Array.isArray(saved.flavours)) {
-      if (saved.ordering && !Array.isArray(saved.ordering.boxSizes)) {
-        saved.ordering.boxSizes = window.SLICE_HAVEN_CONFIG.ordering.boxSizes;
-        saved.ordering.boxOptions = window.SLICE_HAVEN_CONFIG.ordering.boxOptions;
-      }
-      window.SLICE_HAVEN_CONFIG = saved;
-    }
-  } catch (_) {}
-})();
+try {
+  localStorage.removeItem("sliceHavenAdminConfigV1");
+} catch (_) {}

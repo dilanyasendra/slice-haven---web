@@ -2,7 +2,7 @@
 
 A multi-page static website for **Slice Haven**, a pre-order cake slice bakery in Kalutara, Sri Lanka. Customers pick 4 cake slices, choose a delivery date and time, and confirm their order via WhatsApp.
 
-> **Live Demo:** https://dilanyasendra.github.io/slice-haven/
+> **Live Demo:** https://dilanyasendra.github.io/slice-haven---web/
 
 On GitHub Pages the site is static only: orders go out on WhatsApp and are not saved. The admin panel and order database need the Node server described below.
 

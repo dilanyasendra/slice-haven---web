@@ -54,11 +54,9 @@
       areaRequestForm.addEventListener("submit", (e) => {
         e.preventDefault();
         const town = document.getElementById("req-town").value.trim();
-        const phone = document.getElementById("req-phone").value.trim();
         if (!town) return;
-        const msg = `Hi Slice Haven! Could you please consider delivering to my area?\n- Town/Area: ${town}${phone ? `\n- Contact: ${phone}` : ""}`;
-        window.open(App.getWhatsappUrl(msg), "_blank", "noopener");
-        App.showToast("Opening WhatsApp with your area request!");
+        App.showToast(`Demo only — area request for "${town}" was not sent.`);
+        areaRequestForm.reset();
       });
     }
 
@@ -129,18 +127,13 @@
       }
     }
 
-    // Contact Form -> WhatsApp
+    // Contact Form (Demo)
     const contactForm = document.getElementById("contact-form");
     if (contactForm) {
       contactForm.addEventListener("submit", (e) => {
         e.preventDefault();
-        const name = document.getElementById("contact-name").value.trim();
-        const phone = document.getElementById("contact-phone").value.trim();
-        const topic = document.getElementById("contact-topic").value;
-        const message = document.getElementById("contact-message").value.trim();
-        const text = `Hi Slice Haven!\nName: ${name}\nPhone: ${phone}\nTopic: ${topic}\nMessage: ${message}`;
-        window.open(App.getWhatsappUrl(text), "_blank", "noopener");
-        App.showToast("Opening WhatsApp to send your message!");
+        App.showToast("Demo only — no message was sent.");
+        contactForm.reset();
       });
     }
   }

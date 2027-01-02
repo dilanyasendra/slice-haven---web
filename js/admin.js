@@ -619,7 +619,7 @@ window.SLICE_HAVEN_CONFIG = ${json};
           tier: "Standard",
           tags: ["New"],
           allergens: ["Dairy", "Eggs", "Gluten"],
-          image: "assets/cakes n/1_vanilla_cake.png",
+          image: "assets/cakes/1_vanilla_cake.webp",
           swatch: "#C89B3C",
           popular: false,
           chartOrder: nextOrder
