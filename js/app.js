@@ -310,7 +310,7 @@
 
         <div class="footer-bottom">
           <span>&copy; ${new Date().getFullYear()} ${CFG.business.name}. Freshly baked in Kalutara.</span>
-          <span>Demo website &mdash; no real orders placed</span>
+          <span>Demo website. No real orders are taken.</span>
         </div>
       </div>
     `;
